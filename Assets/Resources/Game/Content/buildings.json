@@ -1,0 +1,368 @@
+{
+  "description": "Building catalogue — all costs/production/limits are designed numbers, not shipped balance. See GAME_DESIGN.md for balancing rules.",
+  "buildings": [
+    {
+      "id": "keep",
+      "category": "main",
+      "nameFa": "قلعه اصلی",
+      "nameEn": "Keep",
+      "image": "bldg_keep_l1",
+      "maxLevel": 3,
+      "description": "قلعه قلب قلمرو است؛ ظرفیت ذخیره‌سازی و تولید پاداش را چند برابر می‌کند.",
+      "levels": [
+        {
+          "level": 1,
+          "cost": {
+            "wood": 200,
+            "stone": 100,
+            "gold": 100
+          },
+          "health": 900,
+          "upgradeTimeSec": 0
+        },
+        {
+          "level": 2,
+          "cost": {
+            "wood": 600,
+            "stone": 300,
+            "gold": 250
+          },
+          "health": 1300,
+          "upgradeTimeSec": 120
+        },
+        {
+          "level": 3,
+          "cost": {
+            "wood": 1500,
+            "stone": 800,
+            "gold": 600
+          },
+          "health": 2200,
+          "upgradeTimeSec": 300
+        }
+      ],
+      "requiresResources": [
+        "wood",
+        "stone",
+        "gold"
+      ]
+    },
+    {
+      "id": "woodmill",
+      "category": "production",
+      "nameFa": "کارخانه چوب",
+      "nameEn": "Wood Mill",
+      "image": "bldg_barracks_l1",
+      "maxLevel": 3,
+      "description": "چوب تولید می‌کند. هر سطح نرخ تولید را چندبرابر می‌کند اما با کمترین بازده اضافی.",
+      "levels": [
+        {
+          "level": 1,
+          "cost": {
+            "wood": 80,
+            "stone": 60
+          },
+          "health": 400,
+          "upgradeTimeSec": 0,
+          "production": {
+            "wood": 5
+          }
+        },
+        {
+          "level": 2,
+          "cost": {
+            "wood": 250,
+            "stone": 150
+          },
+          "health": 600,
+          "upgradeTimeSec": 90,
+          "production": {
+            "wood": 12
+          }
+        },
+        {
+          "level": 3,
+          "cost": {
+            "wood": 600,
+            "stone": 400
+          },
+          "health": 900,
+          "upgradeTimeSec": 180,
+          "production": {
+            "wood": 25
+          }
+        }
+      ],
+      "requiresResources": [
+        "wood"
+      ]
+    },
+    {
+      "id": "quarry",
+      "category": "production",
+      "nameFa": "سنگ‌بُن",
+      "nameEn": "Stone Quarry",
+      "image": "bldg_archery_tower_l1",
+      "maxLevel": 3,
+      "description": "سنگ تولید می‌کند.",
+      "levels": [
+        {
+          "level": 1,
+          "cost": {
+            "stone": 60,
+            "wood": 40
+          },
+          "health": 400,
+          "upgradeTimeSec": 0,
+          "production": {
+            "stone": 5
+          }
+        },
+        {
+          "level": 2,
+          "cost": {
+            "stone": 200,
+            "wood": 120
+          },
+          "health": 600,
+          "upgradeTimeSec": 90,
+          "production": {
+            "stone": 12
+          }
+        },
+        {
+          "level": 3,
+          "cost": {
+            "stone": 500,
+            "wood": 300
+          },
+          "health": 900,
+          "upgradeTimeSec": 180,
+          "production": {
+            "stone": 25
+          }
+        }
+      ],
+      "requiresResources": [
+        "stone"
+      ]
+    },
+    {
+      "id": "goldvault",
+      "category": "production",
+      "nameFa": "صندوق طلا",
+      "nameEn": "Gold Vault",
+      "image": "bldg_treasury_l1",
+      "maxLevel": 3,
+      "description": "طلا تولید می‌کند. پاداش مراحل هم از طلا است.",
+      "levels": [
+        {
+          "level": 1,
+          "cost": {
+            "gold": 40,
+            "stone": 40
+          },
+          "health": 500,
+          "upgradeTimeSec": 0,
+          "production": {
+            "gold": 3
+          }
+        },
+        {
+          "level": 2,
+          "cost": {
+            "gold": 120,
+            "stone": 120
+          },
+          "health": 750,
+          "upgradeTimeSec": 120,
+          "production": {
+            "gold": 7
+          }
+        },
+        {
+          "level": 3,
+          "cost": {
+            "gold": 300,
+            "stone": 250
+          },
+          "health": 1100,
+          "upgradeTimeSec": 240,
+          "production": {
+            "gold": 15
+          }
+        }
+      ],
+      "requiresResources": [
+        "gold"
+      ]
+    },
+    {
+      "id": "crystalmine",
+      "category": "production",
+      "nameFa": "معدن کریستال",
+      "nameEn": "Crystal Mine",
+      "image": "icon_crystal",
+      "maxLevel": 3,
+      "description": "کریستال تولید می‌کند. ظرفیت کسب کریستال کم است تا فروشگاه اجبار نباشد.",
+      "levels": [
+        {
+          "level": 1,
+          "cost": {
+            "crystal": 10,
+            "wood": 30
+          },
+          "health": 400,
+          "upgradeTimeSec": 0,
+          "production": {
+            "crystal": 1
+          }
+        },
+        {
+          "level": 2,
+          "cost": {
+            "crystal": 60,
+            "wood": 150
+          },
+          "health": 600,
+          "upgradeTimeSec": 150,
+          "production": {
+            "crystal": 3
+          }
+        },
+        {
+          "level": 3,
+          "cost": {
+            "crystal": 200,
+            "wood": 400
+          },
+          "health": 900,
+          "upgradeTimeSec": 300,
+          "production": {
+            "crystal": 6
+          }
+        }
+      ],
+      "requiresResources": [
+        "crystal"
+      ]
+    },
+    {
+      "id": "barracks",
+      "category": "military",
+      "nameFa": "اردوگاه نظامی",
+      "nameEn": "Barracks",
+      "image": "bldg_barracks_l1",
+      "maxLevel": 3,
+      "description": "سربازان آموزش می‌دهد. ظرفیت ارتش از سطح باراک تعیین می‌شود.",
+      "levels": [
+        {
+          "level": 1,
+          "cost": {
+            "wood": 150,
+            "stone": 100
+          },
+          "health": 500,
+          "upgradeTimeSec": 0,
+          "armySlots": 6
+        },
+        {
+          "level": 2,
+          "cost": {
+            "wood": 450,
+            "stone": 300
+          },
+          "health": 800,
+          "upgradeTimeSec": 150,
+          "armySlots": 12
+        },
+        {
+          "level": 3,
+          "cost": {
+            "wood": 1100,
+            "stone": 800
+          },
+          "health": 1300,
+          "upgradeTimeSec": 300,
+          "armySlots": 24
+        }
+      ],
+      "requiresResources": [
+        "wood",
+        "stone"
+      ]
+    },
+    {
+      "id": "heroshrine",
+      "category": "military",
+      "nameFa": "میدان قهرمانان",
+      "nameEn": "Hero Shrine",
+      "image": "icon_crystal",
+      "maxLevel": 2,
+      "description": "قهرمانان را آزاد می‌کند. همان‌طور که سطح بالاتر می‌رود، قهرمان جدید ظاهر می‌شود.",
+      "levels": [
+        {
+          "level": 1,
+          "cost": {
+            "gold": 200,
+            "stone": 150,
+            "wood": 100
+          },
+          "health": 600,
+          "upgradeTimeSec": 0,
+          "heroSlots": 1
+        },
+        {
+          "level": 2,
+          "cost": {
+            "gold": 700,
+            "stone": 500,
+            "wood": 400,
+            "crystal": 50
+          },
+          "health": 1100,
+          "upgradeTimeSec": 300,
+          "heroSlots": 3
+        }
+      ],
+      "requiresResources": [
+        "gold",
+        "stone"
+      ]
+    },
+    {
+      "id": "defensetower",
+      "category": "defense",
+      "nameFa": "برج دفاعی",
+      "nameEn": "Defense Tower",
+      "image": "bldg_archery_tower_l1",
+      "maxLevel": 2,
+      "description": "محافظت از قلمرو را افزایش می‌دهد. هر سطح درصد دفاع می‌دهد.",
+      "levels": [
+        {
+          "level": 1,
+          "cost": {
+            "stone": 100,
+            "wood": 50
+          },
+          "health": 700,
+          "upgradeTimeSec": 0,
+          "defenseBonus": 0.2
+        },
+        {
+          "level": 2,
+          "cost": {
+            "stone": 350,
+            "wood": 250
+          },
+          "health": 1200,
+          "upgradeTimeSec": 180,
+          "defenseBonus": 0.45
+        }
+      ],
+      "requiresResources": [
+        "stone"
+      ]
+    }
+  ]
+}

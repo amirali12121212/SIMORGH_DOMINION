@@ -1,0 +1,56 @@
+{
+  "description": "Army units with stats and levels. Balance targets: early game infantry, mid archers, late-game knights. Economy-neutral: can be trained only with resources.",
+  "units": [
+    {
+      "id": "foot",
+      "nameFa": "سرباز پیاده",
+      "nameEn": "Foot Soldier",
+      "image": "soldier_infantry",
+      "cost": { "gold": 30, "wood": 20 },
+      "health": 120,
+      "attack": 18,
+      "speed": 1.0,
+      "targeting": "front",
+      "ability": "نظم دفاعی دارد: با هم‌نژاد خود دفاع بیشتری دارد.",
+      "levels": [
+        { "level": 1, "health": 120, "attack": 18, "speed": 1.0, "cost": { "gold": 30, "wood": 20 } },
+        { "level": 2, "health": 170, "attack": 28, "speed": 1.05, "cost": { "gold": 80, "wood": 60 } },
+        { "level": 3, "health": 250, "attack": 42, "speed": 1.1, "cost": { "gold": 200, "wood": 150 } }
+      ]
+    },
+    {
+      "id": "archer",
+      "nameFa": "تیرانداز",
+      "nameEn": "Archer",
+      "image": "soldier_archer",
+      "cost": { "gold": 45, "wood": 35 },
+      "health": 80,
+      "attack": 26,
+      "speed": 1.2,
+      "targeting": "backline",
+      "ability": "از دور شلیک می‌کند و به آخرین خط دشمن حمله می‌کند.",
+      "levels": [
+        { "level": 1, "health": 80, "attack": 26, "speed": 1.2, "cost": { "gold": 45, "wood": 35 } },
+        { "level": 2, "health": 115, "attack": 40, "speed": 1.3, "cost": { "gold": 110, "wood": 80 } },
+        { "level": 3, "health": 165, "attack": 60, "speed": 1.4, "cost": { "gold": 260, "wood": 200 } }
+      ]
+    },
+    {
+      "id": "knight",
+      "nameFa": "شوالیه",
+      "nameEn": "Knight",
+      "image": "soldier_infantry",
+      "cost": { "gold": 90, "stone": 60 },
+      "health": 220,
+      "attack": 34,
+      "speed": 0.8,
+      "targeting": "front",
+      "ability": "ذره‌گیری سنگین دارد و مدافعان را متوقف می‌کند.",
+      "levels": [
+        { "level": 1, "health": 220, "attack": 34, "speed": 0.8, "cost": { "gold": 90, "stone": 60 } },
+        { "level": 2, "health": 330, "attack": 50, "speed": 0.85, "cost": { "gold": 220, "stone": 160 } },
+        { "level": 3, "health": 480, "attack": 75, "speed": 0.9, "cost": { "gold": 520, "stone": 400 } }
+      ]
+    }
+  ]
+}

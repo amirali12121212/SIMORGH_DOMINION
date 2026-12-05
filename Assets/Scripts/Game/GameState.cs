@@ -1,0 +1,367 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using SimorghDominion.Game.Data;
+
+namespace SimorghDominion.Game
+{
+    // ---- Serializable state --------------------------------------------------
+
+    [Serializable]
+    public class GameBuildingInstance
+    {
+        public string id;
+        public int level;
+        public long health;
+        public bool unlocked;
+    }
+
+    [Serializable]
+    public class GameArmyUnitInstance
+    {
+        public string unitId;
+        public int level;
+        public int count;
+    }
+
+    [Serializable]
+    public class GameHeroInstance
+    {
+        public string heroId;
+        public int level;
+        public bool unlocked;
+    }
+
+    [Serializable]
+    public class GameSettings
+    {
+        public bool sfxEnabled = true;
+        public bool musicEnabled = true;
+        public float masterVolume = 0.8f;
+    }
+
+    [Serializable]
+    public class GameStateData
+    {
+        public int version = 1;
+        public long gold = 0;
+        public long wood = 0;
+        public long stone = 0;
+        public long crystal = 0;
+        public List<GameBuildingInstance> buildings = new List<GameBuildingInstance>();
+        public List<GameArmyUnitInstance> army = new List<GameArmyUnitInstance>();
+        public List<GameHeroInstance> heroes = new List<GameHeroInstance>();
+        public List<string> completedStages = new List<string>();
+        public GameSettings settings = new GameSettings();
+    }
+
+    /// <summary>
+    /// Versioned, resilient, offline game-state save. Keeps the save at
+    /// persistentDataPath/game_state.json. Handles corrupt files by keeping a
+    /// backup and starting fresh — never crashes gameplay.
+    /// </summary>
+    public static class GameState
+    {
+        private const int CurrentVersion = 1;
+
+        /// <summary>Test hook: overrides the save path (unit tests).</summary>
+        internal static string FilePathOverride;
+
+        public static string FilePath =>
+            FilePathOverride ?? Path.Combine(Application.persistentDataPath, "game_state.json");
+
+        public static GameStateData Data;
+
+        /// <summary>Migrations: from version N → N+1. Empty for v1.</summary>
+        private static readonly Dictionary<int, Action<GameStateData>> Migrations = new Dictionary<int, Action<GameStateData>>();
+
+        public static void Load()
+        {
+            Data = new GameStateData();
+            try
+            {
+                if (!File.Exists(FilePath))
+                {
+                    Data = NewState(Data);
+                    return;
+                }
+
+                var json = File.ReadAllText(FilePath);
+                var parsed = JsonUtility.FromJson<GameStateData>(json);
+                if (parsed == null)
+                {
+                    Debug.LogWarning("[GameState] Parse returned null — starting fresh");
+                    BackupCorruptFile();
+                    Data = NewState(Data);
+                    return;
+                }
+
+                // Backfill missing fields from older versions
+                Backfill(parsed);
+
+                // Apply migrations
+                for (int v = 1; v < parsed.version; v++)
+                    Migrate(parsed, v);
+
+                Data = parsed;
+                Data = NewStateDefaults(Data);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[GameState] Load failed ({e.Message}) — starting fresh.");
+                BackupCorruptFile();
+                Data = NewState(Data);
+            }
+        }
+
+        private static void Backfill(GameStateData d)
+        {
+            d.buildings = d.buildings ?? new List<GameBuildingInstance>();
+            d.army = d.army ?? new List<GameArmyUnitInstance>();
+            d.heroes = d.heroes ?? new List<GameHeroInstance>();
+            d.completedStages = d.completedStages ?? new List<string>();
+            d.settings = d.settings ?? new GameSettings();
+        }
+
+        private static void Migrate(GameStateData data, int fromVersion)
+        {
+            if (Migrations.TryGetValue(fromVersion, out var fn))
+            {
+                fn(data);
+                data.version = fromVersion + 1;
+                Debug.Log($"[GameState] migrated state from v{fromVersion}");
+            }
+        }
+
+        private static void BackupCorruptFile()
+        {
+            try
+            {
+                if (File.Exists(FilePath))
+                {
+                    var backup = FilePath + ".corrupt." + DateTime.UtcNow.ToString("yyyyMMddHHmmss");
+                    File.Copy(FilePath, backup, true);
+                    Debug.LogWarning($"[GameState] corrupt save backed up to {Path.GetFileName(backup)}");
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[GameState] failed to back up corrupt save: {e.Message}");
+            }
+        }
+
+        private static GameStateData NewState(GameStateData d) => NewStateDefaults(d ?? new GameStateData());
+
+        private static GameStateData NewStateDefaults(GameStateData d)
+        {
+            if (d == null) return new GameStateData();
+            d.settings = d.settings ?? new GameSettings();
+            d.buildings = d.buildings ?? new List<GameBuildingInstance>();
+            d.army = d.army ?? new List<GameArmyUnitInstance>();
+            d.heroes = d.heroes ?? new List<GameHeroInstance>();
+            d.completedStages = d.completedStages ?? new List<string>();
+            d.version = CurrentVersion;
+            return d;
+        }
+
+        public static void Save()
+        {
+            if (Data == null) return;
+            try
+            {
+                Data.version = CurrentVersion;
+                var json = JsonUtility.ToJson(Data, prettyPrint: true);
+                var tmp = FilePath + ".tmp";
+                File.WriteAllText(tmp, json);
+                File.Move(tmp, FilePath, true);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[GameState] Save failed: {e.Message}");
+            }
+        }
+
+        /// <summary>Fresh state with economy starting resources.</summary>
+        public static void InitializeNewGameFromEconomy(EconomyConfig economy)
+        {
+            Data = new GameStateData
+            {
+                version = CurrentVersion,
+                gold = economy?.startingResources?.gold ?? 200,
+                wood = economy?.startingResources?.wood ?? 500,
+                stone = economy?.startingResources?.stone ?? 300,
+                crystal = economy?.startingResources?.crystal ?? 0
+            };
+            // Buildings start empty; the keep is built by default at level 1
+            Data.buildings.Add(new GameBuildingInstance { id = "keep", level = 1, health = 900, unlocked = true });
+            Save();
+        }
+
+        // ---- Resources --------------------------------------------------------
+
+        public static ResourceAmount CurrentResources()
+        {
+            if (Data == null) return ResourceAmount.Zero();
+            return new ResourceAmount { gold = Data.gold, wood = Data.wood, stone = Data.stone, crystal = Data.crystal };
+        }
+
+        public static bool TryAddResources(ResourceAmount amount, ResourceAmount caps)
+        {
+            if (Data == null || amount == null) return false;
+            var current = CurrentResources();
+            var capped = GameEconomy.AddCapped(current, amount, caps);
+            Data.gold = capped.gold;
+            Data.wood = capped.wood;
+            Data.stone = capped.stone;
+            Data.crystal = capped.crystal;
+            Save();
+            return true;
+        }
+
+        // ---- Buildings ---------------------------------------------------------
+
+        public static GameBuildingInstance GetBuildingInstance(string id)
+        {
+            return Data?.buildings?.FirstOrDefault(b => b.id == id);
+        }
+
+        public static bool IsBuildingUnlocked(string id)
+        {
+            var b = GetBuildingInstance(id);
+            return b != null && b.unlocked;
+        }
+
+        /// <summary>Builds a building for the first time.</summary>
+        public static bool TryBuildBuilding(BuildingDefinition def, EconomyConfig economy)
+        {
+            if (def == null || Data == null || economy == null) return false;
+            if (IsBuildingUnlocked(def.id)) return false;
+
+            var cost = def.Level(1)?.cost;
+            if (cost == null) return false;
+
+            var current = CurrentResources();
+            if (!GameEconomy.CanAfford(current, cost)) return false;
+
+            var paid = GameEconomy.Pay(current, cost);
+            Data.gold = paid.gold; Data.wood = paid.wood; Data.stone = paid.stone; Data.crystal = paid.crystal;
+
+            Data.buildings.Add(new GameBuildingInstance { id = def.id, level = 1, health = def.Level(1).health, unlocked = true });
+            Save();
+            return true;
+        }
+
+        /// <summary>Upgrades an existing building one level.</summary>
+        public static bool TryUpgradeBuilding(BuildingDefinition def, int targetLevel)
+        {
+            if (def == null || Data == null) return false;
+            var b = GetBuildingInstance(def.id);
+            if (b == null || !b.unlocked) return false;
+            if (targetLevel <= b.level) return false;
+            if (targetLevel > def.maxLevel) return false;
+
+            var lv = def.Level(targetLevel);
+            if (lv == null) return false;
+
+            var current = CurrentResources();
+            if (!GameEconomy.CanAfford(current, lv.cost)) return false;
+
+            var paid = GameEconomy.Pay(current, lv.cost);
+            Data.gold = paid.gold; Data.wood = paid.wood; Data.stone = paid.stone; Data.crystal = paid.crystal;
+
+            b.level = targetLevel;
+            b.health = lv.health;
+            Save();
+            return true;
+        }
+
+        // ---- Army ------------------------------------------------------------
+
+        /// <summary>Recruits a unit for the first time (or tops up count).</summary>
+        public static bool TrainUnit(UnitDefinition unit, int level, int count)
+        {
+            if (unit == null || Data == null || count < 1) return false;
+            var lv = unit.Level(level);
+            if (lv == null) return false;
+
+            var current = CurrentResources();
+            var cost = lv.cost.Copy();
+            cost.gold = cost.gold * count;
+            cost.wood = cost.wood * count;
+            cost.stone = cost.stone * count;
+            cost.crystal = cost.crystal * count;
+
+            if (!GameEconomy.CanAfford(current, cost)) return false;
+
+            var paid = GameEconomy.Pay(current, cost);
+            Data.gold = paid.gold; Data.wood = paid.wood; Data.stone = paid.stone; Data.crystal = paid.crystal;
+
+            var existing = Data.army.FirstOrDefault(a => a.unitId == unit.id && a.level == level);
+            if (existing != null) existing.count += count;
+            else Data.army.Add(new GameArmyUnitInstance { unitId = unit.id, level = level, count = count });
+            Save();
+            return true;
+        }
+
+        public static int ArmyTotal() => Data?.army?.Sum(a => a.count) ?? 0;
+
+        // ---- Heroes ------------------------------------------------------------
+
+        /// <summary>Recruits a hero for the first time (or levels him up).</summary>
+        public static bool RecruitHero(HeroDefinition hero, int targetLevel)
+        {
+            if (hero == null || Data == null) return false;
+            var lv = hero.Level(targetLevel);
+            if (lv == null) return false;
+
+            var existing = Data.heroes.FirstOrDefault(h => h.heroId == hero.id);
+            if (existing != null && !existing.unlocked) return false; // already locked? treat as fresh
+            if (existing != null && existing.level >= targetLevel) return false;
+
+            var current = CurrentResources();
+            if (!GameEconomy.CanAfford(current, lv.cost)) return false;
+
+            var paid = GameEconomy.Pay(current, lv.cost);
+            Data.gold = paid.gold; Data.wood = paid.wood; Data.stone = paid.stone; Data.crystal = paid.crystal;
+
+            if (existing != null)
+            {
+                existing.level = targetLevel;
+            }
+            else
+            {
+                Data.heroes.Add(new GameHeroInstance { heroId = hero.id, level = targetLevel, unlocked = true });
+            }
+            Save();
+            return true;
+        }
+
+        public static GameHeroInstance GetHeroInstance(string heroId)
+        {
+            return Data?.heroes?.FirstOrDefault(h => h.heroId == heroId);
+        }
+
+        // ---- Campaign ------------------------------------------------------------
+
+        public static bool StageCompleted(string stageId)
+        {
+            return Data?.completedStages?.Contains(stageId) == true;
+        }
+
+        /// <summary>Marks a stage complete and grants its rewards.</summary>
+        public static bool CompleteStage(StageDefinition stage, EconomyConfig economy)
+        {
+            if (stage == null || Data == null) return false;
+            if (StageCompleted(stage.id)) return false; // never double-reward
+
+            var current = CurrentResources();
+            var capped = GameEconomy.AddCapped(current, stage.rewards, economy?.storageCaps);
+            Data.gold = capped.gold; Data.wood = capped.wood; Data.stone = capped.stone; Data.crystal = capped.crystal;
+            Data.completedStages.Add(stage.id);
+            Save();
+            return true;
+        }
+    }
+}
