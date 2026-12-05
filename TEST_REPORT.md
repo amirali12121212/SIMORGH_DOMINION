@@ -1,0 +1,89 @@
+# TEST REPORT — SIMORGH DOMINION
+
+**Date:** 2026-12-05 (updated)
+**Branch:** `arena/781cb1a9-simorgh-dominion`
+**Verdict: NOT TESTED ON DEVICE — do not ship until the checklist below is completed on real hardware.**
+
+This report is honest and explicit: this session had **no Unity editor, no
+Android SDK, no Bazaar console access, and no test device**. Everything below
+that is marked ⚠️ is *not yet verified*.
+
+---
+
+## 1. What was actually executed in this session
+
+| Check | Tool | Result |
+|---|---|---|
+| Catalogue consistency (CSV vs C# catalogue) | `python3 tools/check_catalogue.py` | ✅ **PASS** — 15 crystal packs, amounts match, all marked unregistered |
+| Brace/paren balance of every C# file | custom scanner | ✅ **PASS** — no obvious syntax errors (not a compile) |
+| Art manifest (`tools/scan_art.py`) | run | ✅ **PASS** — 17 assets scanned; manifest in `ART_PIPELINE.md` is fresh |
+| Repository scaffold | — | ✅ **CREATED** — `Assets/`, `docs/`, `tools/`, `ProjectSettings/ProjectVersion.txt`, `.gitignore` |
+| Original artwork | generate_image | ⚠️ **COVERED** — 17 assets generated; not yet imported into Unity (no .meta, no IL2CPP verification) |
+| Editor script, runtime view, tests | (static review only) | ⚠️ **NOT RUN** — Unity unavailable |
+
+## 2. What is NOT done / NOT verified (honest list)
+
+| Item | Status | Why |
+|---|---|---|
+| Unity compile (scripts) | ⚠️ Not compiled | No Unity editor in this sandbox |
+| Shop Scene + prefabs built in-engine | ⚠️ **NOT RUN** — the builder exists, but it has NOT been executed | No Unity editor in this sandbox |
+| Poolakey SDK import & bridge | ⚠️ Not imported/connected | No Unity/Android toolchain |
+| `BazaarIapManager` run-time | ⚠️ Not executed | Requires Android + real app + real key |
+| Store UI | ⚠️ Not built/rendered in-engine | Scene builder + view code only |
+| EditMode tests | ⚠️ Not run | Requires Unity Test Runner |
+| Real Bazaar purchase (valid/cancelled/failed) | ❌ **Not attempted** — by design, never during development | Financial transactions must not be run in dev |
+| APK build | ⚠️ Not built | No Android toolchain in sandbox |
+| RTL/Persian rendering | ⚠️ Not verified in-engine | No editor |
+| LOD/compression in-engine | ⚠️ Not verified in-engine | No editor |
+
+## 3. Planned — required before shipping (on a real device)
+
+Run in a real Unity 6000 project against a **test Bazaar app** (and the official
+Bazaar testing flow — `https://github.com/cafebazaar/PoolakeyUnitySdk` wiki).
+No real financial transactions: use the Bazaar **test app** and a Bazaar
+testing account (never a real wallet).
+
+- [ ] Connect: `await Connect()` → expect `Status.Success`.
+- [ ] SKU details: 15 crystal products → expect real `price` + `isAvailable`.
+- [ ] Purchase (test/sandbox): expect grant + journal + Consume. Confirm
+      **no double grant** on callback duplication.
+- [ ] Cancelled purchase: user cancels → no grant; card stays purchasable.
+- [ ] Failed purchase (e.g. offline): SDK Failure → no grant; UI shows message.
+- [ ] Duplicate callback attempt: inject/idempotent — journal prevents duplicate grant.
+- [ ] Consumable handling: after grant → Consume → journal marked Consumed.
+- [ ] Permanent ownership: (future category) → survive app restart.
+- [ ] Restart: journal re-loads; outstanding consumables retry Consume.
+- [ ] Offline gameplay: game works without Bazaar; purchase button shows
+      "not connected" state.
+- [ ] Restoration: `GetPurchases()` on startup restores permanent ownership;
+      consumable crystals are **not** re-granted (they're consumed).
+- [ ] Disconnect handling on `OnApplicationQuit`.
+- [ ] Persistence after app restart — crystal balance preserved.
+- [ ] Confirm: no card/CVV/PIN/OTP/bank password requests anywhere; the only
+      payment UI is Bazaar's official one.
+
+## 4. Known limitations (by design)
+
+- **Consumable crystal packs cannot be restored after local data is erased.**
+  The SDK reports consumed purchases as `Consumed`; balances live in local
+  JSON. See `PURCHASE_FLOW.md` §4.
+- **Draft products** (`res_*`, `builder_*`, `hero_*`, `skin_*`, `unlock_*`,
+  `bundle_*`) cannot be purchased by design — they are catalogue direction
+  only until registered.
+- **Prices** are fetched live from the SDK (`GetSkuDetails`). They are not
+  stored in the game or this repository. (Never invent a price.)
+- **The RSA public key** is a documented placeholder. Until it is filled in
+  from the Bazaar developer panel, purchases are refused and Connect is
+  reported as unconfigured. This is intentional, not a bug.
+- **No APK** was produced. The build must happen on a machine with Unity and
+  an Android SDK.
+
+## 5. Security notes
+
+- No bank card numbers, CVV2, PINs, OTPs or banking passwords are requested or
+  stored anywhere in this project. No custom credit-card form exists.
+- `SecurityCheck.Enable()` is the only accepted configuration path.
+  `SecurityCheck.Disable()` is not used (it is reserved for Bazaar's REST API,
+  which this project does not use).
+- RSA public key: designed to ship in the client (public). It is not in this
+  repository — the placeholder must not be shipped.

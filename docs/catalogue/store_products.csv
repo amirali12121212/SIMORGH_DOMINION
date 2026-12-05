@@ -1,0 +1,40 @@
+# SIMORGH DOMINION — Store product catalogue (importable)
+# ===============================================================
+# All product IDs below are PROPOSED identifiers only.
+# No product is registered in Cafe Bazaar yet. See STORE_CATALOGUE.md.
+# price_irr and currency_note are intentionally BLANK — do not invent values.
+# Registration is manual, in the Bazaar developer panel.
+# ===============================================================
+product_id,category,type,contents,status,price_irr,currency_note
+crystal_10000,Crystal Packs,consumable,"10000 crystals",unregistered,,verify console currency
+crystal_20000,Crystal Packs,consumable,"20000 crystals",unregistered,,verify console currency
+crystal_35000,Crystal Packs,consumable,"35000 crystals",unregistered,,verify console currency
+crystal_50000,Crystal Packs,consumable,"50000 crystals",unregistered,,verify console currency
+crystal_75000,Crystal Packs,consumable,"75000 crystals",unregistered,,verify console currency
+crystal_100000,Crystal Packs,consumable,"100000 crystals",unregistered,,verify console currency
+crystal_150000,Crystal Packs,consumable,"150000 crystals",unregistered,,verify console currency
+crystal_200000,Crystal Packs,consumable,"200000 crystals",unregistered,,verify console currency
+crystal_250000,Crystal Packs,consumable,"250000 crystals",unregistered,,verify console currency
+crystal_350000,Crystal Packs,consumable,"350000 crystals",unregistered,,verify console currency
+crystal_450000,Crystal Packs,consumable,"450000 crystals",unregistered,,verify console currency
+crystal_500000,Crystal Packs,consumable,"500000 crystals",unregistered,,verify console currency
+crystal_600000,Crystal Packs,consumable,"600000 crystals",unregistered,,verify console currency
+crystal_700000,Crystal Packs,consumable,"700000 crystals",unregistered,,verify console currency
+crystal_800000,Crystal Packs,consumable,"800000 crystals",unregistered,,verify console currency
+res_wheat_5000,Resource Packs,consumable,"5000 wheat",draft,see STORE_CATALOGUE.md,verify console currency
+res_iron_5000,Resource Packs,consumable,"5000 iron",draft,see STORE_CATALOGUE.md,verify console currency
+res_coin_10000,Resource Packs,consumable,"10000 coins",draft,see STORE_CATALOGUE.md,verify console currency
+builder_tier1,Builder Packs,permanent,"tier 1 builder pack",draft,see STORE_CATALOGUE.md,verify console currency
+builder_tier2,Builder Packs,permanent,"tier 2 builder pack",draft,see STORE_CATALOGUE.md,verify console currency
+builder_tier3,Builder Packs,permanent,"tier 3 builder pack",draft,see STORE_CATALOGUE.md,verify console currency
+hero_simorgh_armor,Hero Cosmetics,permanent,"Simorgh warrior armor",draft,see STORE_CATALOGUE.md,verify console currency
+hero_simorgh_cape,Hero Cosmetics,permanent,"Simorgh warrior cape",draft,see STORE_CATALOGUE.md,verify console currency
+skin_emerald_meadow,Kingdom Skins,permanent,"emerald meadow kingdom skin",draft,see STORE_CATALOGUE.md,verify console currency
+skin_ashen_fortress,Kingdom Skins,permanent,"ashen fortress kingdom skin",draft,see STORE_CATALOGUE.md,verify console currency
+skin_golden_crown,Kingdom Skins,permanent,"golden crown kingdom skin",draft,see STORE_CATALOGUE.md,verify console currency
+unlock_city_expansion,Permanent Unlocks,permanent,"city expansion unlock",draft,see STORE_CATALOGUE.md,verify console currency
+unlock_extra_hero,Permanent Unlocks,permanent,"extra hero unlock",draft,see STORE_CATALOGUE.md,verify console currency
+unlock_10th_hero,Permanent Unlocks,permanent,"10th hero unlock",draft,see STORE_CATALOGUE.md,verify console currency
+bundle_starter,Special Bundles,consumable,"starter bundle",draft,see STORE_CATALOGUE.md,verify console currency
+bundle_legends,Special Bundles,consumable,"legends bundle",draft,see STORE_CATALOGUE.md,verify console currency
+bundle_founders,Special Bundles,consumable,"founders bundle",draft,see STORE_CATALOGUE.md,verify console currency
