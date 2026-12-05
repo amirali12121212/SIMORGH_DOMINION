@@ -1,0 +1,80 @@
+# Game Loop — Simorgh Dominion
+
+How the game actually runs, and how to test each piece.
+
+## Bootstrap order
+
+1. `GameManager.Awake` — loads `GameState` (versioned JSON save), `GameRuntime`
+   (loads content packs, runs manifest checks), creates the `GameScreenHub`
+   (one controller per screen), applies offline catch-up production, saves.
+2. `GameManager.Update` — production ticks every `productionTickSec` seconds
+   of game time, capped by storage.
+3. On `Application.quitting` — save.
+4. Quit → fresh load next time; production catch-up is applied once more at
+   startup (capped by the offline cap in `economy.json`).
+
+The `GameManager` owns **only** the clock and save; all logic lives in pure
+C# so it can be tested without running Unity.
+
+## Bootstrap data flow
+
+```
+manifest.json ──validated──► ContentPackManager
+                                   │
+                                   ▼
+*.json (content packs) ──► ContentLoader → GameRuntime → GameScreenHub
+                                                │
+                                ┌───────────────┼───────────────┐
+                                ▼               ▼               ▼
+                            KingdomScreen  ArmyScreen  HeroesScreen
+                                │               │               │
+                                ▼               ▼               ▼
+                          GameState (v2, atomic save, corruption backup)
+                                │
+                                ▼
+                        BattleSession → LevelMapScreen → RewardWindow
+```
+
+## Key pure-logic classes
+
+| Class | File | Responsibility |
+|---|---|---|
+| `ContentPackManager` | `Game/Content/ContentPackManager.cs` | Manifest check (checksums) — never runs with corrupt packs |
+| `ContentLoader` | `Game/Content/ContentLoader.cs` | JSON → typed catalogues |
+| `GameEconomy` | `Game/GameEconomy.cs` | CanAfford/Pay/AddCapped/ProductionFor |
+| `GameState` | `Game/GameState.cs` | v2 versioned save, migration, helpers |
+| `GameRuntime` | `Game/GameRuntime.cs` | Runtime facade + offline catch-up |
+| `BattleSession` | `Game/BattleSession.cs` | Deterministic offline battle resolution |
+| `GameScreenHub` | `Game/UI/GameScreen.cs` | One of each screen controller |
+| Screens | `Game/UI/*.cs` | Pure C# view-models + actions |
+
+## Offline production
+
+- `GameRuntime.ApplyOfflineTicks(now)` walks `lastTickUnixSeconds` → `now`.
+- Ticks = `elapsed / productionTickSec`, capped by `maxOfflineTicks` and
+  `maxOfflineSec`.
+- Production = per-building tick × ticks, capped by storage.
+- `lastTickUnixSeconds` advances on each tick and after catch-up.
+- Result is saved so no inflation across quits.
+
+## Stage rewards
+
+- `LevelMapScreen.TryCompleteStage(id, resolver)` resolves a battle.
+- **Win** → stage marked complete (one-time only) → rewards granted →
+  `RewardWindowViewModel.Show(stage)` displays the outcome.
+- **Draw / Loss** → stage remains uncompleted → no reward.
+- `AlreadyCompleted` is returned on a second call → no double-grant.
+
+## Save format and migration
+
+- `game_state.json` — versioned (v2). v1→v2 migration adds
+  `lastTickUnixSeconds`.
+- Corruption → corrupt-file backup, fresh state, never crash mid-game.
+- Atomic write via tmp file + rename.
+
+## What is NOT available in this sandbox
+
+- Unity scene / prefab build (`GameSceneBuilder` — run in Unity)
+- Any UI rendering (views to be wired in-engine)
+- Any test execution (Unity Test Runner)
+- APK / device / real purchases (phases 10–11 forbidden)

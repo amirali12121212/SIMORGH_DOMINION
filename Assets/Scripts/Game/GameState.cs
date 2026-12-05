@@ -55,6 +55,7 @@ namespace SimorghDominion.Game
         public List<GameHeroInstance> heroes = new List<GameHeroInstance>();
         public List<string> completedStages = new List<string>();
         public GameSettings settings = new GameSettings();
+        public long lastTickUnixSeconds = 0;
     }
 
     /// <summary>
@@ -64,7 +65,7 @@ namespace SimorghDominion.Game
     /// </summary>
     public static class GameState
     {
-        private const int CurrentVersion = 1;
+        private const int CurrentVersion = 2;
 
         /// <summary>Test hook: overrides the save path (unit tests).</summary>
         internal static string FilePathOverride;
@@ -74,8 +75,21 @@ namespace SimorghDominion.Game
 
         public static GameStateData Data;
 
-        /// <summary>Migrations: from version N → N+1. Empty for v1.</summary>
-        private static readonly Dictionary<int, Action<GameStateData>> Migrations = new Dictionary<int, Action<GameStateData>>();
+        /// <summary>Migrations: from version N → N+1. v1→v2 adds offline tick bookkeeping.</summary>
+        private static readonly Dictionary<int, Action<GameStateData>> Migrations = new Dictionary<int, Action<GameStateData>>
+        {
+            {
+                1,
+                d =>
+                {
+                    // v2 adds the offline-tick bookkeeping field. Old saves (v1)
+                    // lack it; treat them as "just started" — no offline bonus
+                    // from before the update.
+                    if (d.lastTickUnixSeconds <= 0)
+                        d.lastTickUnixSeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                }
+            }
+        };
 
         public static void Load()
         {
@@ -101,9 +115,16 @@ namespace SimorghDominion.Game
                 // Backfill missing fields from older versions
                 Backfill(parsed);
 
-                // Apply migrations
-                for (int v = 1; v < parsed.version; v++)
-                    Migrate(parsed, v);
+                // Apply migrations from the saved version up to the current one.
+                if (parsed.version < CurrentVersion)
+                {
+                    for (int v = parsed.version; v < CurrentVersion; v++)
+                        Migrate(parsed, v);
+                }
+                else if (parsed.version > CurrentVersion)
+                {
+                    Debug.LogWarning($"[GameState] Save version {parsed.version} is newer than supported {CurrentVersion} — loading as-is without migration.");
+                }
 
                 Data = parsed;
                 Data = NewStateDefaults(Data);

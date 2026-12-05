@@ -46,7 +46,18 @@ Full setup & deployment walkthrough. Read it end-to-end before shipping.
 - **Do not** use `PoolakeyPackageWithDemoUnity6.unitypackage` in the
   production project — it ships the demo scene and demo UI.
 
-## 4. Android configuration
+## 4. Run the game logic validators (optional, no Unity needed)
+
+```bash
+python3 tools/check_catalogue.py   # store catalogue vs CSV
+python3 tools/validate_content.py  # game content packs vs resources/art
+python3 tools/check_manifest.py    # content manifest checksums
+python3 tools/scan_art.py          # art manifest
+```
+
+These run in GitHub Actions on every push (see `.github/workflows/`).
+
+## 5. Android configuration
 
 - Target: Android — minSdk 21, targetSdk 34, compileSdk 34 (matches the official sample).
 - Set your own `applicationId`/build identifier in
@@ -55,7 +66,7 @@ Full setup & deployment walkthrough. Read it end-to-end before shipping.
 - Development builds are unblockable from a local IP per the official docs
   — if Gradle resolution fails, check connectivity/regulation.
 
-## 5. Configure the RSA key
+## 6. Configure the RSA key
 
 1. In the Bazaar developer console, find your app's **RSA public key**.
 2. Open `Assets/Scripts/IAP/BazaarIapManager.cs`.
@@ -65,7 +76,7 @@ Full setup & deployment walkthrough. Read it end-to-end before shipping.
 4. The game refuses to purchase while the placeholder is present. This is
    intentional.
 
-## 6. Register the crystal products
+## 7. Register the crystal products
 
 1. In Bazaar console ▸ products, create all 15 crystal packs from
    `STORE_CATALOGUE.md` (ids are proposed; confirm current pricing/currency
@@ -75,37 +86,51 @@ Full setup & deployment walkthrough. Read it end-to-end before shipping.
    This writes the registered ids into the local save. Never do this step
    before the products exist in the console.
 
-## 7. Build the store scene & prefabs
+## 8. Build scenes & prefabs
 
-1. Run in Unity:
-   `Simorgh Dominion ▸ Build Shop Scene & Prefabs`.
-   This creates `Assets/Scenes/ShopScene.unity` and the `ProductCard` /
-   `CategoryTab` prefabs, wires the IAP components, and saves the scene.
-2. Open `ShopScene.unity`.
-3. Confirm the following are in the scene (the builder creates them):
+> ⚠️ **Both builders run inside Unity.** They have NOT been run in this session.
+
+### Game scene (main)
+`Simorgh Dominion ▸ Build Game Scene` builds `Assets/Scenes/GameScene.unity`
+with:
+- `GameRoot` + `GameManager` (bootstrap: load state, content packs, apply offline catch-up, tick production)
+- `GameCanvas` (Screen Space Overlay, 1080×1920 portrait)
+- `Background`, `TopBar` (Title + Balance), `NavBar` (منو | قلمرو | ارتش | قهرمانان | نقشه | فروشگاه | تنظیمات)
+- `Screen_MainMenu`, `Screen_Kingdom`, `Screen_Army`, `Screen_Heroes`, `Screen_LevelMap`, `Screen_Reward`, `Screen_Settings` (placeholders, hidden except main menu)
+
+**The wiring is NOT done by the builder** — the owner wires each view to the
+`GameScreenHub` controllers and connects the nav buttons in `GameScene.unity`
+after opening it. Until then, the scene opens in Play Mode with the main-menu
+placeholder visible.
+
+### Store scene
+`Simorgh Dominion ▸ Build Shop Scene & Prefabs` builds `Assets/Scenes/ShopScene.unity`
+and the card/tab prefabs. After running it:
+1. Open `ShopScene.unity`.
+2. Confirm the following are in the scene (the builder creates them):
    - `ShopManager` with `BazaarIapManager`, `PurchaseExecutor`,
      `StoreController`, `StoreScreenView`
    - `ShopCanvas` (Screen-space overlay, Scale With Screen Size 1920×1080)
    - `Background`, `TopBar` (Title + BalanceChip), `CategoryTabs`,
      `CardsScroll` (Viewport + Content), `ToastPanel` (hidden)
-4. Verify the store opens in Play Mode. Purchases remain gated by:
+3. Verify the store opens in Play Mode. Purchases remain gated by:
    - the placeholder RSA key (`SecurityCheck.Enable` is never bypassed),
    - the registered-products save (`isRegistered` flag),
    - the SDK availability flag (`GetSkuDetails`).
 
-## 8. Build the APK
+## 9. Build the APK
 
 1. `File ▸ Build Settings ▸ Android`.
 2. `Player Settings ▸ Android`: package name, version, minSdk 21, targetSdk 34.
 3. Build an APK. Do not build signed releases yet — use debug test builds first
    and exercise the **Bazaar test flow** on a test device.
 
-## 9. Test (manual, official)
+## 10. Test (manual, official)
 
 Follow the checklist in `TEST_REPORT.md`. No real financial transactions
 during development. Bazaar testing apps / test accounts only.
 
-## 10. What this guide does NOT cover
+## 11. What this guide does NOT cover
 
 - Bazaar developer registration and payout setup — the legally responsible
   account owner handles these privately in the official Bazaar console.

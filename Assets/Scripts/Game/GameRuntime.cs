@@ -23,6 +23,13 @@ namespace SimorghDominion.Game
 
         public void LoadOrReset()
         {
+            // Content-pack manifest check first — never run with corrupted packs.
+            if (!ContentPackManager.LoadAndValidate())
+            {
+                Debug.LogError("[GameRuntime] Content pack invalid — refusing to continue.");
+                return;
+            }
+
             Resources = ContentLoader.LoadResources();
             Buildings = ContentLoader.LoadBuildings();
             Units = ContentLoader.LoadUnits();
@@ -61,6 +68,21 @@ namespace SimorghDominion.Game
         public bool IsContentValid => Resources != null && Buildings != null && Units != null &&
                                       Heroes != null && Stages != null && Economy != null;
 
+        /// <summary>
+        /// Test hook: sets all content packs directly, bypassing the Resources
+        /// loader and manifest check. Used by EditMode tests. Never called in production.
+        /// </summary>
+        internal void SetForTest(ResourceCatalogue resources, BuildingCatalogue buildings, UnitCatalogue units,
+                                 HeroCatalogue heroes, StageCatalogue stages, EconomyConfig economy)
+        {
+            Resources = resources;
+            Buildings = buildings;
+            Units = units;
+            Heroes = heroes;
+            Stages = stages;
+            Economy = economy;
+        }
+
         /// <summary>Produces the next 10-second resource tick from buildings.</summary>
         public ResourceAmount TickProduction()
         {
@@ -79,6 +101,57 @@ namespace SimorghDominion.Game
             if (total.IsZero()) return ResourceAmount.Zero();
             // Cap total production by the caps (no inflation)
             return GameEconomy.AddCapped(ResourceAmount.Zero(), total, Economy.storageCaps);
+        }
+
+        /// <summary>
+        /// Applies the offline production catch-up: sum production for ticks
+        /// elapsed since GameState.Data.lastTickUnixSeconds, capped by
+        /// maxOfflineTicks/maxOfflineSec (economy.json), and caps the total by
+        /// storage (no inflation). Updates lastTickUnixSeconds and saves.
+        /// Returns the resources that were actually granted.
+        /// </summary>
+        public ResourceAmount ApplyOfflineTicks(long nowUnixSeconds)
+        {
+            if (Buildings == null || Economy == null || GameState.Data == null) return ResourceAmount.Zero();
+
+            long last = GameState.Data.lastTickUnixSeconds;
+            if (last <= 0) last = nowUnixSeconds; // nothing to catch up on
+
+            long elapsed = nowUnixSeconds - last;
+            if (elapsed <= 0) return ResourceAmount.Zero();
+
+            int tickSec = Math.Max(1, Economy.productionTickSec);
+            long ticks = elapsed / tickSec;
+            long capByTime = Economy.maxOfflineSec > 0 ? Math.Max(0, Economy.maxOfflineSec / tickSec) : long.MaxValue;
+            long capByTicks = Economy.maxOfflineTicks > 0 ? Economy.maxOfflineTicks : long.MaxValue;
+            ticks = Math.Min(ticks, Math.Min(capByTime, capByTicks));
+            if (ticks <= 0) return ResourceAmount.Zero();
+
+            var perTick = TickProduction();
+            if (perTick.IsZero()) return ResourceAmount.Zero();
+
+            var raw = ResourceAmount.Zero();
+            raw.gold = perTick.gold * ticks;
+            raw.wood = perTick.wood * ticks;
+            raw.stone = perTick.stone * ticks;
+            raw.crystal = perTick.crystal * ticks;
+
+            var before = GameState.CurrentResources();
+            var capped = GameEconomy.AddCapped(before, raw, Economy.storageCaps);
+
+            var granted = ResourceAmount.Zero();
+            granted.gold = capped.gold - before.gold;
+            granted.wood = capped.wood - before.wood;
+            granted.stone = capped.stone - before.stone;
+            granted.crystal = capped.crystal - before.crystal;
+
+            GameState.Data.gold = capped.gold;
+            GameState.Data.wood = capped.wood;
+            GameState.Data.stone = capped.stone;
+            GameState.Data.crystal = capped.crystal;
+            GameState.Data.lastTickUnixSeconds = nowUnixSeconds;
+            GameState.Save();
+            return granted;
         }
 
         /// <summary>Resolves the enemy strength of a stage vs the player's army.</summary>

@@ -239,12 +239,28 @@ namespace SimorghDominion.Game.Data
     // ---- Content packs -------------------------------------------------------
 
     [Serializable]
+    [Serializable]
+    public class ChecksumEntry
+    {
+        public string section;
+        public string sha256;
+    }
+
+    [Serializable]
     public class ContentPackManifest
     {
         public int version;
         public string minGameVersion;
         public List<string> sections = new List<string>();
-        public string checksum;
+        public List<ChecksumEntry> checksums = new List<ChecksumEntry>();
         public string description;
+
+        /// <summary>Lookup helper for checksums.</summary>
+        public string GetChecksum(string section)
+        {
+            foreach (var e in checksums)
+                if (e.section == section) return e.sha256;
+            return null;
+        }
     }
 }

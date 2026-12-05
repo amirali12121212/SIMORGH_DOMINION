@@ -19,6 +19,10 @@ Cafe Bazaar (Poolakey) in-app purchase integration.
 | Store catalogue | `STORE_CATALOGUE.md` | `Assets/Scripts/Data/ProductCatalogue.cs` |
 | Purchase flow | `PURCHASE_FLOW.md` | `Assets/Scripts/IAP/PurchaseExecutor.cs` |
 | Testing & honest status | `TEST_REPORT.md` | — |
+| Game content & balance | `docs/GAME_DESIGN.md` | `Assets/Resources/Game/Content/*.json` |
+| Game loop & bootstrap | `docs/GAME_LOOP.md` | `Assets/Scripts/Game/GameManager.cs` |
+| UI modules (screens) | `docs/UI_MODULES.md` | `Assets/Scripts/Game/UI/*.cs` |
+| Content update system | `tools/check_manifest.py` | `Assets/Scripts/Game/Content/ContentPackManager.cs` |
 
 ## Tech stack / target
 
@@ -37,8 +41,8 @@ Assets/
   Scripts/        Core, Data, IAP, Store code
   Materials/      Material templates & conventions (create in Unity)
   Prefabs/ Scenes/  (created in Unity)
-Docs: ART_PIPELINE.md, BAZAAR_IAP_SETUP.md, STORE_CATALOGUE.md, PURCHASE_FLOW.md, TEST_REPORT.md
-Tools: tools/ (consistency checks — run without Unity)
+Docs: ART_PIPELINE.md, BAZAAR_IAP_SETUP.md, STORE_CATALOGUE.md, PURCHASE_FLOW.md, SETUP_GUIDE.md, TEST_REPORT.md, docs/GAME_DESIGN.md, docs/GAME_LOOP.md, docs/UI_MODULES.md
+Tools: tools/ (consistency + content validators — run without Unity)
 ```
 
 ## Quick start (on the real machine with Unity)
@@ -47,13 +51,15 @@ Tools: tools/ (consistency checks — run without Unity)
 2. Follow `SETUP_GUIDE.md`: install the official Poolakey Unity 6 package
    (v2.1.1) + Google External Dependency Manager + TextMeshPro + RTLTMPro.
 3. Fill in the RSA public key in `Assets/Scripts/IAP/BazaarIapManager.cs`.
-4. Run `Simorgh Dominion ▸ Build Shop Scene & Prefabs` to generate
-   `Assets/Scenes/ShopScene.unity` + the card/tab prefabs.
+4. Run `Simorgh Dominion ▸ Build Game Scene` to generate `Assets/Scenes/GameScene.unity` (RTL skeleton) and
+   `Simorgh Dominion ▸ Build Shop Scene & Prefabs` for the store prefabs.
 5. Register the crystal products in the Bazaar developer console
    (`STORE_CATALOGUE.md`), then run
    `Simorgh Dominion ▸ Register Crystal Packs` to mark them registered.
-6. Build **Android APK** from `File → Build Settings`.
-7. Run the catalogue consistency check: `python3 tools/check_catalogue.py`.
+6. Wire screen views (UGUI bindings) in-engine — see `docs/UI_MODULES.md`.
+7. Build **Android APK** from `File → Build Settings`.
+8. Run the validators (no Unity needed): `python3 tools/check_catalogue.py`,
+   `python3 tools/validate_content.py`, `python3 tools/check_manifest.py`.
 
 See `SETUP_GUIDE.md` for the full, step-by-step guide.
 
