@@ -20,12 +20,18 @@ that is marked ⚠️ is *not yet verified*.
 | Repository scaffold | — | ✅ **CREATED** — `Assets/`, `docs/`, `tools/`, `ProjectSettings/ProjectVersion.txt`, `.gitignore` |
 | Original artwork | generate_image | ⚠️ **COVERED** — 17 assets generated; not yet imported into Unity (no .meta, no IL2CPP verification) |
 | Editor script, runtime view, tests | (static review only) | ⚠️ **NOT RUN** — Unity unavailable |
+| Game content packs (buildings/resources/units/heroes/stages/economy) | `python3 tools/validate_content.py` | ✅ **PASS** — 6 JSON packs validated: ids, levels, resources, art references, stage progression |
+| Game-layer C# (GameContent/ContentLoader/GameEconomy/GameState/GameRuntime/BattleSession) | custom brace/paren scanner | ✅ **PASS** — no unbalanced brackets (not a compile) |
+| Game state save/load | (static review only) | ⚠️ **NOT RUN** — needs Unity Test Runner |
+| GameLogicTests.cs (14 EditMode tests) | (static review only) | ⚠️ **NOT RUN** — needs Unity Test Runner |
 
 ## 2. What is NOT done / NOT verified (honest list)
 
 | Item | Status | Why |
 |---|---|---|
 | Unity compile (scripts) | ⚠️ Not compiled | No Unity editor in this sandbox |
+| Game content packs actually loaded in-engine | ⚠️ Not run | Needs Unity Resources path + scene |
+| GameLogicTests run | ⚠️ Not run | Needs Unity Test Runner |
 | Shop Scene + prefabs built in-engine | ⚠️ **NOT RUN** — the builder exists, but it has NOT been executed | No Unity editor in this sandbox |
 | Poolakey SDK import & bridge | ⚠️ Not imported/connected | No Unity/Android toolchain |
 | `BazaarIapManager` run-time | ⚠️ Not executed | Requires Android + real app + real key |
