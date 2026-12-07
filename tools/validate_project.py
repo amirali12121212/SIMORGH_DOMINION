@@ -92,6 +92,33 @@ def main() -> int:
     check("TextureImporterType.Sprite" in art_importer, "Art importer must mark PNG assets as Sprites")
     check("TextureImporterCompression.Compressed" in art_importer, "Art importer must use compressed textures")
 
+    game_state = read_text("Assets/Scripts/Game/GameState.cs")
+    check("private const int CurrentVersion = 4;" in game_state, "Game save schema must be version 4")
+    check("public bool initialized = false;" in game_state, "Save data must track first-install initialization")
+    check("public static void InitializeNewGameFromEconomy" in game_state, "First-install initializer is missing")
+    check("Data.initialized = true;" in game_state, "First-install initializer must mark the save initialized")
+
+    game_manager = read_text("Assets/Scripts/Game/GameManager.cs")
+    check("[DefaultExecutionOrder(-100)]" in game_manager, "GameManager must initialize before the UI director")
+    check("GameState.InitializeNewGameFromEconomy(Runtime.Economy);" in game_manager, "GameManager must seed a clean install after content validation")
+
+    runtime_view = read_text("Assets/Scripts/Game/UI/GameSceneRuntimeView.cs")
+    check("GameManager" in runtime_view and "RenderKingdom" in runtime_view, "Runtime game UI must bind to the game manager and kingdom controller")
+    check("_manager.Hub.Army.Train" in runtime_view, "Army UI must invoke the train action")
+    check("_manager.Hub.Heroes.Recruit" in runtime_view, "Hero UI must invoke the recruit action")
+    check("_manager.Hub.LevelMap.TryCompleteStage" in runtime_view, "Campaign UI must invoke the battle resolver")
+    check("controller.Claim(vm.Id)" in runtime_view, "Objective UI must expose one-time reward claims")
+    check("RTL" not in runtime_view or "\\u200F" in runtime_view, "Persian UI must include a right-to-left direction marker")
+
+    check("GameSceneRuntimeView" in scene_builder, "Generated GameScene must attach the runtime UI adapter")
+    check("AssignArtSprites(runtimeView)" in scene_builder, "Generated GameScene must assign imported art sprites")
+
+    android_config = read_text("Assets/Editor/AndroidBuildConfigurator.cs")
+    check("EditorBuildSettings.scenes = buildScenes;" in android_config, "Android configurator must register generated scenes")
+    check("AndroidArchitecture.ARM64" in android_config, "Android build must target ARM64")
+    check("ScriptingImplementation.IL2CPP" in android_config, "Android build must use IL2CPP")
+    check("IAP Deferred" in android_config, "Android configuration menu must make deferred IAP explicit")
+
     # No unsupported type typo should remain in editor code.
     for source_path in (ROOT / "Assets/Editor").rglob("*.cs"):
         source = source_path.read_text(encoding="utf-8")
