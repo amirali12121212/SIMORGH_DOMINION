@@ -200,6 +200,46 @@ namespace SimorghDominion.Game.Data
         public List<StageDefinition> stages = new List<StageDefinition>();
     }
 
+    // ---- Objectives (missions & achievements) -------------------------------
+
+    [Serializable]
+    public class ObjectiveDefinition
+    {
+        public string id;
+        public string kind;          // see ObjectiveKinds — drives how progress is measured
+        public int threshold;        // progress required to complete (never 0)
+        public ResourceAmount reward = new ResourceAmount();
+        public string nameFa;
+        public string nameEn;
+        public string description;
+    }
+
+    [Serializable]
+    public class MissionCatalogue
+    {
+        public List<ObjectiveDefinition> missions = new List<ObjectiveDefinition>();
+
+        public ObjectiveDefinition Get(string id)
+        {
+            if (id == null) return null;
+            foreach (var m in missions) if (m.id == id) return m;
+            return null;
+        }
+    }
+
+    [Serializable]
+    public class AchievementCatalogue
+    {
+        public List<ObjectiveDefinition> achievements = new List<ObjectiveDefinition>();
+
+        public ObjectiveDefinition Get(string id)
+        {
+            if (id == null) return null;
+            foreach (var a in achievements) if (a.id == id) return a;
+            return null;
+        }
+    }
+
     // ---- Economy -------------------------------------------------------------
 
     [Serializable]

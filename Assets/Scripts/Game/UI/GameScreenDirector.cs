@@ -131,13 +131,16 @@ namespace SimorghDominion.Game.UI
                 case "Screen_LevelMap": screen = GameScreen.LevelMap; return true;
                 case "Screen_Reward": screen = GameScreen.RewardWindow; return true;
                 case "Screen_Settings": screen = GameScreen.Settings; return true;
+                case "Screen_Missions": screen = GameScreen.Missions; return true;
+                case "Screen_Achievements": screen = GameScreen.Achievements; return true;
             }
             screen = default;
             return false;
         }
 
         // Matches builder's nav layout: NavButton_0 = MainMenu, 1 = Kingdom,
-        // 2 = Army, 3 = Heroes, 4 = LevelMap, 5 = Store, 6 = Settings
+        // 2 = Army, 3 = Heroes, 4 = LevelMap, 5 = Store, 6 = Settings,
+        // 7 = Missions, 8 = Achievements
         private static bool TryParseNavName(string name, out GameScreen screen)
         {
             const string Prefix = "NavButton_";
@@ -152,6 +155,8 @@ namespace SimorghDominion.Game.UI
                 case 4: screen = GameScreen.LevelMap; return true;
                 case 5: screen = GameScreen.Store; return true;
                 case 6: screen = GameScreen.Settings; return true;
+                case 7: screen = GameScreen.Missions; return true;
+                case 8: screen = GameScreen.Achievements; return true;
             }
             screen = default;
             return false;

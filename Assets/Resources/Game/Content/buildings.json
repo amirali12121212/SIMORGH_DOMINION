@@ -52,7 +52,7 @@
       "category": "production",
       "nameFa": "کارخانه چوب",
       "nameEn": "Wood Mill",
-      "image": "bldg_barracks_l1",
+      "image": "bldg_lumber_mill_l1",
       "maxLevel": 3,
       "description": "چوب تولید می‌کند. هر سطح نرخ تولید را چندبرابر می‌کند اما با کمترین بازده اضافی.",
       "levels": [
@@ -102,7 +102,7 @@
       "category": "production",
       "nameFa": "سنگ‌بُن",
       "nameEn": "Stone Quarry",
-      "image": "bldg_archery_tower_l1",
+      "image": "bldg_iron_mine_l1",
       "maxLevel": 3,
       "description": "سنگ تولید می‌کند.",
       "levels": [
@@ -152,7 +152,7 @@
       "category": "production",
       "nameFa": "صندوق طلا",
       "nameEn": "Gold Vault",
-      "image": "bldg_treasury_l1",
+      "image": "bldg_gold_mine_l1",
       "maxLevel": 3,
       "description": "طلا تولید می‌کند. پاداش مراحل هم از طلا است.",
       "levels": [
@@ -297,7 +297,7 @@
       "category": "military",
       "nameFa": "میدان قهرمانان",
       "nameEn": "Hero Shrine",
-      "image": "icon_crystal",
+      "image": "bldg_temple_l1",
       "maxLevel": 2,
       "description": "قهرمانان را آزاد می‌کند. همان‌طور که سطح بالاتر می‌رود، قهرمان جدید ظاهر می‌شود.",
       "levels": [

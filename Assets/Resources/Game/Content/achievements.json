@@ -1,0 +1,59 @@
+{
+  "description": "Achievements — permanent, one-time reward claims. Never paid; offline only.",
+  "achievements": [
+    {
+      "id": "ach_keep_max",
+      "kind": "kingdom_level",
+      "threshold": 3,
+      "reward": { "gold": 400, "wood": 300, "stone": 250, "crystal": 30 },
+      "nameFa": "قلعه افسانه‌ای",
+      "nameEn": "Legendary Keep",
+      "description": "قلعه را به حداکثر سطح برسانید."
+    },
+    {
+      "id": "ach_every_building",
+      "kind": "buildings_built",
+      "threshold": 8,
+      "reward": { "gold": 600, "wood": 400, "stone": 300, "crystal": 50 },
+      "nameFa": "قلمرو کامل",
+      "nameEn": "Complete kingdom",
+      "description": "تمام ۸ ساختمان را بسازید."
+    },
+    {
+      "id": "ach_army_50",
+      "kind": "units_trained",
+      "threshold": 50,
+      "reward": { "gold": 500, "wood": 300, "stone": 200, "crystal": 60 },
+      "nameFa": "ارتش بزرگ",
+      "nameEn": "Great army",
+      "description": "۵۰ سرباز آموزش دهید."
+    },
+    {
+      "id": "ach_all_heroes",
+      "kind": "heroes_recruited",
+      "threshold": 3,
+      "reward": { "gold": 800, "wood": 0, "stone": 0, "crystal": 100 },
+      "nameFa": "هم‌نشینی قهرمانان",
+      "nameEn": "All heroes",
+      "description": "سه قهرمان را استخدام کنید."
+    },
+    {
+      "id": "ach_campaign_done",
+      "kind": "stages_won",
+      "threshold": 6,
+      "reward": { "gold": 1500, "wood": 1000, "stone": 800, "crystal": 150 },
+      "nameFa": "پایان تکامل",
+      "nameEn": "Campaign complete",
+      "description": "تمام مراحل را تکمیل کنید."
+    },
+    {
+      "id": "ach_balanced_economy",
+      "kind": "stone_and_wood_dense",
+      "threshold": 5000,
+      "reward": { "gold": 300, "wood": 0, "stone": 0, "crystal": 40 },
+      "nameFa": "تعادل اقتصادی",
+      "nameEn": "Balanced economy",
+      "description": "مجموع چوب و سنگ را به ۵۰۰۰ برسانید."
+    }
+  ]
+}

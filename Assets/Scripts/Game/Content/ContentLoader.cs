@@ -87,6 +87,18 @@ namespace SimorghDominion.Game
             return data.economy;
         }
 
+        public static MissionCatalogue LoadMissions()
+        {
+            if (!TryLoad("Game/Content/missions", out MissionCatalogue data)) return null;
+            return data;
+        }
+
+        public static AchievementCatalogue LoadAchievements()
+        {
+            if (!TryLoad("Game/Content/achievements", out AchievementCatalogue data)) return null;
+            return data;
+        }
+
         // ---- Lookup helpers -------------------------------------------------
 
         public static BuildingDefinition GetBuilding(BuildingCatalogue catalogue, string id)
@@ -107,6 +119,16 @@ namespace SimorghDominion.Game
         public static StageDefinition GetStage(StageCatalogue catalogue, string id)
         {
             return catalogue?.stages?.FirstOrDefault(s => s.id == id);
+        }
+
+        public static ObjectiveDefinition GetMission(MissionCatalogue catalogue, string id)
+        {
+            return catalogue?.Get(id);
+        }
+
+        public static ObjectiveDefinition GetAchievement(AchievementCatalogue catalogue, string id)
+        {
+            return catalogue?.Get(id);
         }
     }
 }

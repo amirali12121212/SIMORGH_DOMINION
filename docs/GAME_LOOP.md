@@ -49,10 +49,13 @@ manifest.json ──validated──► ContentPackManager
                             KingdomScreen  ArmyScreen  HeroesScreen
                                 │               │               │
                                 ▼               ▼               ▼
-                          GameState (v2, atomic save, corruption backup)
+                          GameState (v3, atomic save, corruption backup)
                                 │
                                 ▼
                         BattleSession → LevelMapScreen → RewardWindow
+                                │
+                                ▼
+                    ObjectivesScreen → mission claim → storage caps
 ```
 
 ## Key pure-logic classes
@@ -62,7 +65,10 @@ manifest.json ──validated──► ContentPackManager
 | `ContentPackManager` | `Game/Content/ContentPackManager.cs` | Manifest check (checksums) — never runs with corrupt packs |
 | `ContentLoader` | `Game/Content/ContentLoader.cs` | JSON → typed catalogues |
 | `GameEconomy` | `Game/GameEconomy.cs` | CanAfford/Pay/AddCapped/ProductionFor |
-| `GameState` | `Game/GameState.cs` | v2 versioned save, migration, helpers |
+| `GameState` | `Game/GameState.cs` | v3 versioned save, migration, helpers |
+| `ObjectiveSystem` | `Game/ObjectiveSystem.cs` | Pure mission/achievement progress evaluation |
+| `ObjectivesScreen` | `Game/UI/ObjectivesScreen.cs` | View-models for missions/achievements + claims |
+| `TutorialController` | `Game/UI/TutorialController.cs` | Derived tutorial step list |
 | `GameRuntime` | `Game/GameRuntime.cs` | Runtime facade + offline catch-up |
 | `BattleSession` | `Game/BattleSession.cs` | Deterministic offline battle resolution |
 | `GameScreenHub` | `Game/UI/GameScreen.cs` | One of each screen controller |
@@ -87,8 +93,9 @@ manifest.json ──validated──► ContentPackManager
 
 ## Save format and migration
 
-- `game_state.json` — versioned (v2). v1→v2 migration adds
-  `lastTickUnixSeconds`.
+- `game_state.json` — versioned (v3). v1→v2 migration adds
+  `lastTickUnixSeconds`; v2→v3 migration adds claimed-mission lists and
+  the cumulative `totalCrystalEarned` baseline.
 - Corruption → corrupt-file backup, fresh state, never crash mid-game.
 - Atomic write via tmp file + rename.
 

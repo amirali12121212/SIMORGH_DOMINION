@@ -51,6 +51,9 @@ namespace SimorghDominion.Store
     /// </summary>
     public class StoreScreenView : MonoBehaviour
     {
+        /// <summary>Persian notice shown while IAP is strictly deferred.</summary>
+        public const string IapDeferredNotice = "خرید درون‌برنامه‌ای در به‌روزرسانی آینده فعال خواهد شد.";
+
         [SerializeField] private StoreController _controller;
         [SerializeField] private GameObject _cardPrefab;
         [SerializeField] private GameObject _tabPrefab;
@@ -58,6 +61,7 @@ namespace SimorghDominion.Store
         [SerializeField] private Transform _cardsPanel;
         [SerializeField] private TMP_Text _toastText;
         [SerializeField] private TMP_Text _balanceLabel;
+        [SerializeField] private TMP_Text _noticeLabel;
         [SerializeField] private GameObject _toastPanel;
 
         // Child names inside a ProductCard (must match ShopSceneBuilder)
@@ -100,6 +104,7 @@ namespace SimorghDominion.Store
 
             BuildTabs();
             _controller.SelectCategory(0);
+            ShowIapDeferredNotice();
             Toast("خوش آمدید — اینجا مرکز خرید شماست");
             RefreshBalance();
 
@@ -129,6 +134,24 @@ namespace SimorghDominion.Store
                 Debug.LogWarning($"[Store] Price refresh failed: {e.Message}");
             }
             RefreshBalance();
+        }
+
+        /// <summary>
+        /// IAP is strictly deferred in this phase: show the Persian deferral notice
+        /// on the view. The store remains fully usable for browsing; no purchase
+        /// is ever made or simulated. The label binding is optional — when the
+        /// scene has no notice anchor, the notice is still surfaced via toast.
+        /// </summary>
+        private void ShowIapDeferredNotice()
+        {
+            if (_noticeLabel != null)
+            {
+                _noticeLabel.text = IapDeferredNotice;
+            }
+            else
+            {
+                Toast(IapDeferredNotice);
+            }
         }
 
         // ---- Tabs -----------------------------------------------------------
