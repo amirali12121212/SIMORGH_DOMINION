@@ -55,6 +55,11 @@ namespace SimorghDominion.Editor
         [MenuItem("Simorgh Dominion/Build Game Scene")]
         public static void Build()
         {
+            BuildInternal(true);
+        }
+
+        public static void BuildInternal(bool showDialog)
+        {
             EnsureFolders();
 
             // Always build fresh so re-runs never duplicate scene content.
@@ -258,12 +263,11 @@ namespace SimorghDominion.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            EditorUtility.DisplayDialog(
-                "Game Scene built",
-                "GameScene.unity was built with GameManager, GameScreenDirector and GameSceneRuntimeView.\n\n" +
-                "The runtime view creates the interactive gameplay panels and binds them to the screen controllers.\n\n" +
-                "Scene generation and Play Mode have not been run in this repository-editing session.",
-                "OK");
+            if (showDialog)
+                EditorUtility.DisplayDialog(
+                    "Game Scene built",
+                    "GameScene.unity was built with GameManager, GameScreenDirector and GameSceneRuntimeView.",
+                    "OK");
         }
 
         // ---------------- Helpers ----------------
