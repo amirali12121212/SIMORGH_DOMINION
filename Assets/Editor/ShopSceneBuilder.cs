@@ -93,7 +93,7 @@ namespace SimorghDominion.Editor
 
             var noticeTextGo = Panel("NoticeText", notice.transform);
             Stretch(noticeTextGo.GetComponent<RectTransform>());
-            var noticeText = noticeTextGo.AddComponent<TextMeshProUGUI>();
+            var noticeText = noticeTextGo.AddComponent<RTLTextMeshPro>();
             if (persianFont != null) noticeText.font = persianFont;
             noticeText.Farsi = true;
             noticeText.FixTags = true;
