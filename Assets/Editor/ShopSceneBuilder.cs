@@ -115,7 +115,7 @@ namespace SimorghDominion.Editor
 
             var backLabelGo = Panel("Label", back.transform);
             Stretch(backLabelGo.GetComponent<RectTransform>());
-            var backLabel = backLabelGo.AddComponent<TextMeshProUGUI>();
+            var backLabel = backLabelGo.AddComponent<RTLTextMeshPro>();
             if (persianFont != null) backLabel.font = persianFont;
             backLabel.Farsi = true;
             backLabel.FixTags = true;
