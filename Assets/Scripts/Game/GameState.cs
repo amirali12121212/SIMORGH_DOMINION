@@ -46,6 +46,7 @@ namespace SimorghDominion.Game
     public class GameStateData
     {
         public int version = 1;
+        public bool initialized = false;
         public long gold = 0;
         public long wood = 0;
         public long stone = 0;
@@ -68,7 +69,7 @@ namespace SimorghDominion.Game
     /// </summary>
     public static class GameState
     {
-        private const int CurrentVersion = 3;
+        private const int CurrentVersion = 4;
 
         /// <summary>Test hook: overrides the save path (unit tests).</summary>
         internal static string FilePathOverride;
@@ -102,6 +103,21 @@ namespace SimorghDominion.Game
                     d.claimedAchievements = d.claimedAchievements ?? new List<string>();
                     if (d.totalCrystalEarned <= 0)
                         d.totalCrystalEarned = d.crystal; // best-effort baseline: already-earned crystal counts
+                }
+            },
+            {
+                3,
+                d =>
+                {
+                    // v4 records whether the first-install state was seeded.
+                    // Preserve existing progress; an empty/zeroed legacy save is
+                    // initialized once by GameManager after content loads.
+                    d.initialized =
+                        (d.buildings != null && d.buildings.Any(b => b != null && b.id == "keep" && b.unlocked)) ||
+                        (d.army != null && d.army.Any(a => a != null && a.count > 0)) ||
+                        (d.heroes != null && d.heroes.Any(h => h != null && h.unlocked)) ||
+                        (d.completedStages != null && d.completedStages.Count > 0) ||
+                        d.gold > 0 || d.wood > 0 || d.stone > 0 || d.crystal > 0;
                 }
             }
         };
@@ -224,16 +240,38 @@ namespace SimorghDominion.Game
         /// <summary>Fresh state with economy starting resources.</summary>
         public static void InitializeNewGameFromEconomy(EconomyConfig economy)
         {
-            Data = new GameStateData
+            if (Data == null) Data = new GameStateData();
+            if (economy == null) return;
+
+            bool hasProgress =
+                (Data.buildings != null && Data.buildings.Any(b => b != null && b.id != "keep" && b.unlocked)) ||
+                (Data.army != null && Data.army.Any(a => a != null && a.count > 0)) ||
+                (Data.heroes != null && Data.heroes.Any(h => h != null && h.unlocked)) ||
+                (Data.completedStages != null && Data.completedStages.Count > 0);
+
+            bool hasResources = Data.gold > 0 || Data.wood > 0 || Data.stone > 0 || Data.crystal > 0;
+            if (!hasProgress && !hasResources && economy.startingResources != null)
             {
-                version = CurrentVersion,
-                gold = economy?.startingResources?.gold ?? 200,
-                wood = economy?.startingResources?.wood ?? 500,
-                stone = economy?.startingResources?.stone ?? 300,
-                crystal = economy?.startingResources?.crystal ?? 0
-            };
-            // Buildings start empty; the keep is built by default at level 1
-            Data.buildings.Add(new GameBuildingInstance { id = "keep", level = 1, health = 900, unlocked = true });
+                Data.gold = economy.startingResources.gold;
+                Data.wood = economy.startingResources.wood;
+                Data.stone = economy.startingResources.stone;
+                Data.crystal = economy.startingResources.crystal;
+            }
+
+            Data.buildings = Data.buildings ?? new List<GameBuildingInstance>();
+            if (!Data.buildings.Any(b => b != null && b.id == "keep" && b.unlocked))
+                Data.buildings.Add(new GameBuildingInstance { id = "keep", level = 1, health = 900, unlocked = true });
+
+            Data.claimedMissions = Data.claimedMissions ?? new List<string>();
+            Data.claimedAchievements = Data.claimedAchievements ?? new List<string>();
+            Data.army = Data.army ?? new List<GameArmyUnitInstance>();
+            Data.heroes = Data.heroes ?? new List<GameHeroInstance>();
+            Data.completedStages = Data.completedStages ?? new List<string>();
+            Data.settings = Data.settings ?? new GameSettings();
+            Data.version = CurrentVersion;
+            if (Data.lastTickUnixSeconds <= 0)
+                Data.lastTickUnixSeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            Data.initialized = true;
             Save();
         }
 
