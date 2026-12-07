@@ -120,6 +120,29 @@ def main() -> int:
     launcher = read_text("Assets/Editor/GameLauncherSceneBuilder.cs")
     check("AddComponent<RTLTextMeshPro>()" in launcher, "Launcher scene text must use RTLTextMeshPro")
 
+
+    # Editor-generated Persian labels must use the RTL subclass, not base TextMeshProUGUI.
+    check('var labelText = label.AddComponent<RTLTextMeshPro>();' in launcher, "Launcher button label must use RTLTextMeshPro")
+    shop_builder = read_text("Assets/Editor/ShopSceneBuilder.cs")
+    check('var noticeText = noticeTextGo.AddComponent<RTLTextMeshPro>();' in shop_builder, "Shop notice must use RTLTextMeshPro")
+    check('var backLabel = backLabelGo.AddComponent<RTLTextMeshPro>();' in shop_builder, "Shop return label must use RTLTextMeshPro")
+    prefab_builder = read_text("Assets/Editor/GamePrefabFactory.cs")
+    check("using RTLTMPro;" in prefab_builder and "AddComponent<RTLTextMeshPro>()" in prefab_builder, "Generated prefab labels must use RTLTextMeshPro")
+
+    # The one-click preparation pipeline must generate all project assets before Android configuration.
+    font_builder = read_text("Assets/Editor/PersianFontAssetBuilder.cs")
+    check("v33.003" in font_builder and "Vazirmatn-Regular.ttf" in font_builder, "Persian font source must be pinned to the Vazirmatn release")
+    check("SIL OPEN FONT LICENSE" in font_builder and '"Assets/StreamingAssets"' in font_builder and '"/Vazirmatn-OFL.txt"' in font_builder, "Vazirmatn license must be verified and packaged")
+    check("TMP_FontAsset.CreateFontAsset" in font_builder and "TryAddCharacters" in font_builder, "Persian TMP SDF font generation is not wired")
+
+    preparation = read_text("Assets/Editor/SimorghProjectPreparation.cs")
+    for required in ("GamePrefabFactory.BuildInternal(false)", "GameSceneBuilder.BuildInternal(false)",
+                     "GameLauncherSceneBuilder.BuildInternal(false)", "ShopSceneBuilder.BuildInternal(false)",
+                     "AndroidBuildConfigurator.ConfigureInternal(false)", "ValidatePreparedProject"):
+        check(required in preparation, f"One-click preparation pipeline missing: {required}")
+    check("Prepare Complete Project (Before APK Build)" in preparation, "One-click preparation menu item is missing")
+    check("PrepareForAndroidBuildBatchmode" in preparation, "Batch-mode preparation entry point is missing")
+
     android_config = read_text("Assets/Editor/AndroidBuildConfigurator.cs")
     check("EditorBuildSettings.scenes = buildScenes;" in android_config, "Android configurator must register generated scenes")
     check("AndroidSdkVersions.AndroidApiLevel26" in android_config, "Android minimum API must be 26 or higher for Unity 6")
@@ -127,6 +150,8 @@ def main() -> int:
     check("AndroidArchitecture.ARM64" in android_config, "Android build must target ARM64")
     check("ScriptingImplementation.IL2CPP" in android_config, "Android build must use IL2CPP")
     check("IAP Deferred" in android_config, "Android configuration menu must make deferred IAP explicit")
+    check("com.amirali12121212.simorghdominion" in android_config, "Android default application identifier is missing")
+    check("PlayerSettings.SetApplicationIdentifier" in android_config, "Android application identifier must be set")
 
     # No unsupported type typo should remain in editor code.
     for source_path in (ROOT / "Assets/Editor").rglob("*.cs"):

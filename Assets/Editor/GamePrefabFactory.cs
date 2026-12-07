@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using RTLTMPro;
 
 namespace SimorghDominion.Editor
 {
@@ -28,6 +29,11 @@ namespace SimorghDominion.Editor
         [MenuItem("Simorgh Dominion/Build Game Prefabs")]
         public static void Build()
         {
+            BuildInternal(true);
+        }
+
+        public static void BuildInternal(bool showDialog)
+        {
             EnsureFolder(PrefabRoot + "/Buildings");
             EnsureFolder(PrefabRoot + "/Units");
             EnsureFolder(PrefabRoot + "/Heroes");
@@ -45,9 +51,10 @@ namespace SimorghDominion.Editor
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            EditorUtility.DisplayDialog("Prefabs built",
-                "7 prefabs built under Assets/Prefabs/{Buildings,Units,Heroes,Resources,UI,Effects}.\nNot run in sandbox.",
-                "OK");
+            if (showDialog)
+                EditorUtility.DisplayDialog("Prefabs built",
+                    "7 prefabs built under Assets/Prefabs/{Buildings,Units,Heroes,Resources,UI,Effects}.",
+                    "OK");
         }
 
         // ---------------- Helpers ----------------
@@ -105,7 +112,12 @@ namespace SimorghDominion.Editor
             rt.anchorMax = anchorMax;
             rt.pivot = pivot;
             rt.sizeDelta = sizeDelta;
-            var txt = label.AddComponent<TextMeshProUGUI>();
+            var txt = label.AddComponent<RTLTextMeshPro>();
+            var persianFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/PersianFallback SDF.asset");
+            if (persianFont != null) txt.font = persianFont;
+            txt.Farsi = true;
+            txt.FixTags = true;
+            txt.ForceFix = true;
             txt.text = text;
             txt.fontSize = fontSize;
             txt.color = color;

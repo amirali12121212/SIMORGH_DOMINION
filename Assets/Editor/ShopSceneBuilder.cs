@@ -24,6 +24,11 @@ namespace SimorghDominion.Editor
         [MenuItem("Simorgh Dominion/Build Shop Scene (Purchases Deferred)")]
         public static void Build()
         {
+            BuildInternal(true);
+        }
+
+        public static void BuildInternal(bool showDialog)
+        {
             if (!AssetDatabase.IsValidFolder(SceneFolder))
                 AssetDatabase.CreateFolder("Assets", "Scenes");
 
@@ -88,7 +93,7 @@ namespace SimorghDominion.Editor
 
             var noticeTextGo = Panel("NoticeText", notice.transform);
             Stretch(noticeTextGo.GetComponent<RectTransform>());
-            var noticeText = noticeTextGo.AddComponent<TextMeshProUGUI>();
+            var noticeText = noticeTextGo.AddComponent<RTLTextMeshPro>();
             if (persianFont != null) noticeText.font = persianFont;
             noticeText.Farsi = true;
             noticeText.FixTags = true;
@@ -110,7 +115,7 @@ namespace SimorghDominion.Editor
 
             var backLabelGo = Panel("Label", back.transform);
             Stretch(backLabelGo.GetComponent<RectTransform>());
-            var backLabel = backLabelGo.AddComponent<TextMeshProUGUI>();
+            var backLabel = backLabelGo.AddComponent<RTLTextMeshPro>();
             if (persianFont != null) backLabel.font = persianFont;
             backLabel.Farsi = true;
             backLabel.FixTags = true;
@@ -126,10 +131,11 @@ namespace SimorghDominion.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            EditorUtility.DisplayDialog(
-                "Shop Scene built",
-                "A non-purchasing Persian shop notice scene was generated. Bazaar purchase code remains excluded in this phase.",
-                "OK");
+            if (showDialog)
+                EditorUtility.DisplayDialog(
+                    "Shop Scene built",
+                    "A non-purchasing Persian shop notice scene was generated. Bazaar purchase code remains excluded in this phase.",
+                    "OK");
         }
 
         private static GameObject Panel(string name, Transform parent)

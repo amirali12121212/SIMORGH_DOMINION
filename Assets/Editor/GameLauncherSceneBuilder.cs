@@ -24,6 +24,11 @@ namespace SimorghDominion.Editor
         [MenuItem("Simorgh Dominion/Build Launcher Scenes")]
         public static void Build()
         {
+            BuildInternal(true);
+        }
+
+        public static void BuildInternal(bool showDialog)
+        {
             if (!AssetDatabase.IsValidFolder(ScenesFolder))
                 AssetDatabase.CreateFolder("Assets", "Scenes");
 
@@ -43,9 +48,10 @@ namespace SimorghDominion.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            EditorUtility.DisplayDialog("Launcher scenes built",
-                "MainMenu.unity, ArmyScene.unity, MapScene.unity were built.\nNot run in the sandbox.",
-                "OK");
+            if (showDialog)
+                EditorUtility.DisplayDialog("Launcher scenes built",
+                    "MainMenu.unity, ArmyScene.unity, MapScene.unity were built.",
+                    "OK");
         }
 
         private static void BuildLauncher(string sceneFileName, string title, string buttonLabel, SimorghDominion.Game.UI.GameScreen targetScreen)
@@ -125,7 +131,7 @@ namespace SimorghDominion.Editor
             var label = Panel("Label");
             label.transform.SetParent(btn.transform, false);
             FullStretch(label.GetComponent<RectTransform>());
-            var labelText = label.AddComponent<TextMeshProUGUI>();
+            var labelText = label.AddComponent<RTLTextMeshPro>();
             if (persianFont != null) labelText.font = persianFont;
             labelText.Farsi = true;
             labelText.FixTags = true;

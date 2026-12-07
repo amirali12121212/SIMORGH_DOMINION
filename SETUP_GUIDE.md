@@ -24,13 +24,9 @@ The checked-in manifest pins:
 
 The Bazaar SDK is not required for this phase.
 
-## 3. Create the Persian font asset
+## 3. Generate the Persian font asset
 
-The game scene builders look for:
-
-`Assets/Fonts/PersianFallback SDF.asset`
-
-Follow `Assets/Fonts/README.md` to obtain a licensed Vazirmatn font, create the TextMeshPro SDF asset and save it at the exact path above. This step requires the Unity Editor. Without the SDF asset, the default TMP font will be used and Persian glyph coverage may be incomplete.
+The project now includes `PersianFontAssetBuilder`. The one-click preparation command downloads the pinned Vazirmatn v33.003 Regular TTF and its SIL Open Font License, generates `Assets/Fonts/PersianFallback SDF.asset`, and copies the license into `Assets/StreamingAssets/` so it accompanies the Android build. This download is performed only in the Editor; the game remains offline. See `Assets/Fonts/README.md` for the upstream source and manual fallback paths.
 
 ## 4. Run static validation
 
@@ -46,22 +42,11 @@ python3 tools/check_manifest.py
 
 These checks validate project metadata, editor wiring, content JSON, catalogues and checksums. They do not compile C#, generate Unity assets, execute tests or build an APK.
 
-## 5. Generate scenes and prefabs
+## 5. Generate everything with one command
 
-Run the following menu commands **in this order** in Unity:
+Run **Simorgh Dominion ▸ Prepare Complete Project (Before APK Build)**. It creates the seven shared prefabs, main gameplay scene, three launcher scenes and the non-purchasing shop scene, then registers the five scenes in build order and configures portrait orientation, Android minimum API 26, target API 35, ARM64, IL2CPP and a non-sample application identifier. It also generates the Persian TMP font asset before building the scenes.
 
-1. **Simorgh Dominion ▸ Build Game Prefabs**  
-   Generates the seven shared prefab types under `Assets/Prefabs/`.
-2. **Simorgh Dominion ▸ Build Game Scene**  
-   Generates `Assets/Scenes/GameScene.unity`, the main portrait scene, EventSystem, navigation, RTL text components, art references and the runtime UI adapter.
-3. **Simorgh Dominion ▸ Build Launcher Scenes**  
-   Generates `MainMenu.unity`, `ArmyScene.unity` and `MapScene.unity`. The start buttons load GameScene and select their requested panel.
-4. **Simorgh Dominion ▸ Build Shop Scene (Purchases Deferred)**  
-   Generates an offline Persian shop notice page with a return button. It does not instantiate the Bazaar SDK, connect to billing or simulate a purchase.
-5. **Simorgh Dominion ▸ Configure Android Build (IAP Deferred)**  
-   Registers the five scenes in build order, sets portrait orientation, Android minimum API 26, target API 35, ARM64 and IL2CPP.
-
-If a builder reports a missing reference or Unity Console error, stop and resolve it before continuing. These menu commands are committed source code; they have not been executed in this repository-editing session.
+After it completes, run **Simorgh Dominion ▸ Validate Prepared Project**. The generated Unity files exist locally in the project folder. They are not created by GitHub static CI and are not automatically committed to the remote repository.
 
 ## 6. Android Player Settings
 
@@ -71,7 +56,7 @@ If a builder reports a missing reference or Unity Console error, stop and resolv
 4. Make Android the active build platform.
 5. Start with a debug build; do not make a signed production release until device testing passes.
 
-The configurator deliberately does not invent an application identifier, signing key or store credentials.
+The configurator uses `com.amirali12121212.simorghdominion` as the initial application identifier when the project still has Unity's sample value. Change it in Player Settings before publishing if you use a different package ID. No production signing key or store credentials are created.
 
 ## 7. Verify in Unity
 
