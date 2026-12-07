@@ -131,7 +131,7 @@ namespace SimorghDominion.Editor
             var label = Panel("Label");
             label.transform.SetParent(btn.transform, false);
             FullStretch(label.GetComponent<RectTransform>());
-            var labelText = label.AddComponent<TextMeshProUGUI>();
+            var labelText = label.AddComponent<RTLTextMeshPro>();
             if (persianFont != null) labelText.font = persianFont;
             labelText.Farsi = true;
             labelText.FixTags = true;
