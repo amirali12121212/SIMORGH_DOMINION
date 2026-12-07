@@ -50,6 +50,11 @@ namespace SimorghDominion.Game
             Runtime = new GameRuntime();
             Runtime.LoadOrReset();
 
+            // Seed a clean first-install save only after content has validated.
+            // Existing player progress/resources are preserved by GameState.
+            if (Runtime.IsContentValid && GameState.Data != null && !GameState.Data.initialized)
+                GameState.InitializeNewGameFromEconomy(Runtime.Economy);
+
             Hub = new UI.GameScreenHub(Runtime);
             IsReady = Runtime.IsContentValid;
             _director = GetComponent<SimorghDominion.Game.UI.GameScreenDirector>();
