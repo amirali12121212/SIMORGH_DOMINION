@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using RTLTMPro;
 
 namespace SimorghDominion.Editor
 {
@@ -111,7 +112,12 @@ namespace SimorghDominion.Editor
             rt.anchorMax = anchorMax;
             rt.pivot = pivot;
             rt.sizeDelta = sizeDelta;
-            var txt = label.AddComponent<TextMeshProUGUI>();
+            var txt = label.AddComponent<RTLTextMeshPro>();
+            var persianFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/PersianFallback SDF.asset");
+            if (persianFont != null) txt.font = persianFont;
+            txt.Farsi = true;
+            txt.FixTags = true;
+            txt.ForceFix = true;
             txt.text = text;
             txt.fontSize = fontSize;
             txt.color = color;
