@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Static checks for Unity project wiring. This does not replace a Unity compile."""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_text(relative: str) -> str:
+    path = ROOT / relative
+    if not path.is_file():
+        raise FileNotFoundError(relative)
+    return path.read_text(encoding="utf-8")
+
+
+def load_json(relative: str) -> dict:
+    return json.loads(read_text(relative))
+
+
+def main() -> int:
+    errors: list[str] = []
+    checks = 0
+
+    def check(condition: bool, message: str) -> None:
+        nonlocal checks
+        checks += 1
+        if not condition:
+            errors.append(message)
+
+    # Reproducible Unity package graph.
+    manifest = load_json("Packages/manifest.json")
+    deps = manifest.get("dependencies", {})
+    check(deps.get("com.unity.textmeshpro") == "2.0.1", "TextMeshPro package pin is missing or unexpected")
+    check(deps.get("com.unity.ugui") == "2.0.0", "uGUI package pin is missing or unexpected")
+    check(deps.get("com.unity.test-framework") == "1.4.5", "Unity Test Framework package pin is missing or unexpected")
+
+    runtime_asm = load_json("Assets/Scripts/SimorghDominion.Runtime.asmdef")
+    check(runtime_asm.get("name") == "SimorghDominion.Runtime", "Runtime assembly name is incorrect")
+    check("Unity.TextMeshPro" in runtime_asm.get("references", []), "Runtime assembly must reference TextMeshPro")
+    check("UnityEngine.UI" in runtime_asm.get("references", []), "Runtime assembly must reference uGUI")
+
+    test_asm = load_json("Assets/Tests/EditMode/SimorghDominion.EditModeTests.asmdef")
+    check("SimorghDominion.Runtime" in test_asm.get("references", []), "EditMode tests must reference runtime assembly")
+    check("TestAssemblies" in test_asm.get("optionalUnityReferences", []), "EditMode tests must opt into Unity Test Assemblies")
+    check(test_asm.get("includePlatforms") == ["Editor"], "EditMode test assembly must be Editor-only")
+
+    # Exact editor version pinned by the project.
+    project_version = read_text("ProjectSettings/ProjectVersion.txt")
+    check("m_EditorVersion: 6000.0.28f1" in project_version, "Unity editor version must remain 6000.0.28f1")
+
+    # Known source-level blockers caught during repository review.
+    content_cs = read_text("Assets/Scripts/Game/Data/GameContent.cs")
+    check(not re.search(r"\[Serializable\]\s*\[Serializable\]", content_cs), "Duplicate Serializable attribute found")
+
+    launcher = read_text("Assets/Editor/GameLauncherSceneBuilder.cs")
+    check('titleText.text = title;' in launcher, "Launcher title text assignment is missing")
+    check('var titleGo = Panel("Title");' in launcher, "Launcher title GameObject must not shadow the title parameter")
+    check("UnityEventTools.AddPersistentListener(button.onClick, bootstrapper.Begin);" in launcher, "Launcher start button is not wired")
+    check("StandaloneInputModule" in launcher, "Launcher scene has no UI input module")
+
+    scene_builder = read_text("Assets/Editor/GameSceneBuilder.cs")
+    check("StandaloneInputModule" in scene_builder, "Main game scene has no UI input module")
+    check("GridLayoutGroup.Corner.LowerRight" in scene_builder, "Main navigation is not configured for RTL order")
+
+    shop_builder = read_text("Assets/Editor/ShopSceneBuilder.cs")
+    check("StoreDeferredView" in shop_builder, "Shop scene must use the deferred offline view")
+    check("BazaarIapManager" not in shop_builder, "Deferred shop builder must not instantiate the Bazaar SDK")
+    check("StandaloneInputModule" in shop_builder, "Shop scene has no UI input module")
+    check("Mask2D" not in shop_builder, "Unsupported Mask2D component remains in shop builder")
+
+    # The billing implementation is deliberately out of the default compile.
+    gated_paths = [
+        "Assets/Scripts/IAP/BazaarIapManager.cs",
+        "Assets/Scripts/IAP/IBazaarBridge.cs",
+        "Assets/Scripts/IAP/PurchaseExecutor.cs",
+        "Assets/Scripts/Store/StoreController.cs",
+        "Assets/Scripts/Store/StoreScreenView.cs",
+        "Assets/Tests/EditMode/PurchaseFlowTests.cs",
+        "Assets/Tests/EditMode/StoreSystemTests.cs",
+    ]
+    for relative in gated_paths:
+        source = read_text(relative)
+        check(source.startswith("#if SIMORGH_BAZAAR_IAP"), f"{relative} must be gated by SIMORGH_BAZAAR_IAP")
+
+    store_view = read_text("Assets/Scripts/Store/StoreDeferredView.cs")
+    check("SceneManager.LoadScene(\"GameScene\"" in store_view, "Deferred shop must return to GameScene")
+    art_importer = read_text("Assets/Editor/SimorghArtImporter.cs")
+    check("TextureImporterType.Sprite" in art_importer, "Art importer must mark PNG assets as Sprites")
+    check("TextureImporterCompression.Compressed" in art_importer, "Art importer must use compressed textures")
+
+    # No unsupported type typo should remain in editor code.
+    for source_path in (ROOT / "Assets/Editor").rglob("*.cs"):
+        source = source_path.read_text(encoding="utf-8")
+        check("Mask2D" not in source, f"Unsupported Mask2D symbol found in {source_path.relative_to(ROOT)}")
+
+    if errors:
+        print(f"PROJECT VALIDATION FAILED ({len(errors)} issue(s), {checks} checks)")
+        for error in errors:
+            print(f" - {error}")
+        return 1
+
+    print(f"PROJECT VALIDATION PASS ({checks} static checks)")
+    print("Note: this is static validation only; Unity compilation, EditMode execution, scene generation and APK build are not performed by this script.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
