@@ -6,6 +6,7 @@ using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using UnityEditor.Events;
 using TMPro;
+using RTLTMPro;
 
 namespace SimorghDominion.Editor
 {
@@ -96,8 +97,11 @@ namespace SimorghDominion.Editor
             titleRt.pivot = new Vector2(0.5f, 0.5f);
             titleRt.sizeDelta = new Vector2(900, 160);
             var persianFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(PersianFontPath);
-            var titleText = titleGo.AddComponent<TextMeshProUGUI>();
+            var titleText = titleGo.AddComponent<RTLTextMeshPro>();
             if (persianFont != null) titleText.font = persianFont;
+            titleText.Farsi = true;
+            titleText.FixTags = true;
+            titleText.ForceFix = true;
             titleText.text = title;
             titleText.fontSize = 56;
             titleText.color = new Color(0.95f, 0.88f, 0.65f);
@@ -123,6 +127,9 @@ namespace SimorghDominion.Editor
             FullStretch(label.GetComponent<RectTransform>());
             var labelText = label.AddComponent<TextMeshProUGUI>();
             if (persianFont != null) labelText.font = persianFont;
+            labelText.Farsi = true;
+            labelText.FixTags = true;
+            labelText.ForceFix = true;
             labelText.text = buttonLabel;
             labelText.fontSize = 36;
             labelText.color = Color.white;
