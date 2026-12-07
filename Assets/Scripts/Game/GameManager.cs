@@ -17,6 +17,7 @@ namespace SimorghDominion.Game
     /// Keep this thin: real logic lives in the pure-C# screens, runtime and
     /// state classes. This class only wires them together and owns the clock.
     /// </summary>
+    [DefaultExecutionOrder(-100)]
     public class GameManager : MonoBehaviour
     {
         public static GameManager Instance { get; private set; }
