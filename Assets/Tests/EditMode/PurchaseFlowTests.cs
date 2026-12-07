@@ -37,6 +37,9 @@ namespace SimorghDominion.Tests
             SaveSystem.FilePathOverride = Path.Combine(_tempDir, "save_local.json");
             PurchaseJournal.FilePathOverride = Path.Combine(_tempDir, "purchase_journal.json");
 
+            // Ship-default build-time catalogue (empty in this repository).
+            ProductCatalogue.SetBuildTimeForTest(ProductCatalogue.BuildTimeConfirmedProductIds);
+
             SaveSystem.Load();
             SaveSystem.RegisterProducts(ProductCatalogue.GetCrystalPacks().Select(p => p.Id));
         }
@@ -44,6 +47,10 @@ namespace SimorghDominion.Tests
         [TearDown]
         public void TearDown()
         {
+            // Clear registration state BEFORE resetting the path override,
+            // so writes land in the throwaway temp dir.
+            ProductCatalogue.SetBuildTimeForTest(ProductCatalogue.BuildTimeConfirmedProductIds);
+            SaveSystem.ClearRegistered();
             SaveSystem.FilePathOverride = null;
             PurchaseJournal.FilePathOverride = null;
 
@@ -69,12 +76,15 @@ namespace SimorghDominion.Tests
 
             public Func<Result<bool>> OnConnect = () => NewSuccessfulConnect();
             public Func<string, Result<PurchaseInfo>> OnPurchase = _ => null;
-            public Func<string, Result<bool>> OnConsume = _ => NewSuccessfulConsume();
+            public Func<string, Result<bool>> OnConsume = _ => MockBridge.NewSuccessfulConsume();
             public Func<Result<List<PurchaseInfo>>> OnGetPurchases = () => NewSuccessfulPurchases();
 
             public int ConnectCallCount;
             public int PurchaseCallCount;
             public int ConsumeCallCount;
+            public int GetPurchasesCallCount;
+            public int GetSkuDetailsCallCount;
+            public List<string> GetSkuDetailsQueryIds = new List<string>();
 
             /// <summary>When set, PurchaseAsync waits on this task before answering.</summary>
             public Task BlockingPurchase;
@@ -86,9 +96,13 @@ namespace SimorghDominion.Tests
                 return Task.FromResult(r);
             }
 
+            public Func<string, Result<List<SKUDetails>>> OnGetSkuDetails = _ => NewEmptySkuList();
+
             public Task<Result<List<SKUDetails>>> GetSkuDetailsAsync(string productIds)
             {
-                return Task.FromResult(NewFailedList("not configured in test"));
+                GetSkuDetailsCallCount++;
+                GetSkuDetailsQueryIds.Add(productIds);
+                return Task.FromResult(OnGetSkuDetails(productIds));
             }
 
             public async Task<Result<PurchaseInfo>> PurchaseAsync(string productId)
@@ -108,15 +122,16 @@ namespace SimorghDominion.Tests
 
             public Task<Result<List<PurchaseInfo>>> GetPurchasesAsync()
             {
+                GetPurchasesCallCount++;
                 return Task.FromResult(OnGetPurchases());
             }
 
-            private static Result<bool> NewSuccessfulConnect()
+            internal static Result<bool> NewSuccessfulConnect()
             {
                 return new Result<bool>(Status.Success, "connected") { data = true };
             }
 
-            private static Result<bool> NewSuccessfulConsume()
+            internal static Result<bool> NewSuccessfulConsume()
             {
                 return new Result<bool>(Status.Success, "consumed") { data = true };
             }
@@ -126,21 +141,24 @@ namespace SimorghDominion.Tests
                 return new Result<List<PurchaseInfo>>(Status.Success, "purchases") { data = new List<PurchaseInfo>() };
             }
 
-            private static Result<List<SKUDetails>> NewFailedList(string message)
+            private static Result<List<SKUDetails>> NewEmptySkuList()
             {
-                return new Result<List<SKUDetails>>(Status.Failure, message);
+                return new Result<List<SKUDetails>>(Status.Success, "sku ok") { data = new List<SKUDetails>() };
             }
 
             /// <summary>Builds a PurchaseInfo as the SDK would.</summary>
             public static PurchaseInfo MakePurchase(string orderId, string token, string productId,
-                PurchaseInfo.State state = PurchaseInfo.State.Purchased)
+                PurchaseInfo.State state = PurchaseInfo.State.Purchased,
+                string packageName = null)
             {
                 return new PurchaseInfo
                 {
                     orderId = orderId,
                     purchaseToken = token,
                     productId = productId,
-                    purchaseState = state
+                    purchaseState = state,
+                    // Mirrors the SDK default (the SDK always populates packageName).
+                    packageName = packageName ?? Application.identifier
                 };
             }
         }
@@ -436,7 +454,305 @@ namespace SimorghDominion.Tests
             Assert.AreEqual("Consumed", entry.State);
         }
 
+        // ---- Hardening tests: registration, connection order, validation ----
+
+        [Test]
+        public void CleanInstall_EmptyLocalRegistrations_NothingPurchasable()
+        {
+            // Fresh install: save contains no registrations, build-time list is empty
+            // (repository default). A player must never see a purchasable crystal pack.
+            SaveSystem.ClearRegistered();
+            ProductCatalogue.ClearRegistered();
+            ProductCatalogue.SetBuildTimeForTest(new string[0]);
+
+            Assert.IsFalse(ProductCatalogue.IsRegistered("crystal_10000"));
+            var def = ProductCatalogue.GetById("crystal_10000");
+            Assert.IsNotNull(def);
+            Assert.IsFalse(def.IsPurchasable, "clean install never offers purchases");
+            Assert.IsFalse(def.IsDraft, "crystal packs are not drafts; they are simply unregistered");
+            Assert.AreEqual(0, ProductCatalogue.GetPurchasable().Count);
+        }
+
+        [Test]
+        public void BuildTimeConfiguration_IsShippedRegistration_NotLocalSave()
+        {
+            // Build-time registration ships with the APK — it must NOT depend on
+            // the developer's local persistentDataPath.
+            SaveSystem.ClearRegistered();
+            ProductCatalogue.ClearRegistered();
+            ProductCatalogue.SetBuildTimeForTest(new[] { "crystal_10000" });
+
+            Assert.IsTrue(ProductCatalogue.IsRegistered("crystal_10000"));
+            Assert.IsTrue(ProductCatalogue.GetById("crystal_10000").IsPurchasable);
+            Assert.IsFalse(ProductCatalogue.IsRegistered("crystal_20000"),
+                "build-time registration must not widen to unconfirmed ids");
+            Assert.IsFalse(ProductCatalogue.GetById("crystal_20000").IsPurchasable);
+        }
+
+        [Test]
+        public async Task ConnectionFailure_PurchaseSkipsPurchaseAndNeverGrants()
+        {
+            var bridge = new MockBridge
+            {
+                OnConnect = () => new Result<bool>(Status.Failure, "no connection")
+            };
+            var executor = CreateExecutor(bridge);
+
+            var outcome = await executor.RequestPurchaseAsync("crystal_10000");
+
+            Assert.AreEqual(PurchaseOutcome.IapNotReady, outcome);
+            Assert.AreEqual(0, bridge.PurchaseCallCount, "no purchase call without a successful connection");
+            Assert.AreEqual(0L, SaveSystem.Data.Crystals);
+        }
+
+        [Test]
+        public async Task ConnectionFailure_RestoreSkipsGetPurchasesAndPreservesJournal()
+        {
+            // Simulate a crash after grant: journal says Granted, order not consumed yet.
+            SaveSystem.GrantCrystalsIfNotGranted(10_000L, "order-crash");
+            var journal = PurchaseJournal.Load();
+            var entry = PurchaseJournal.Record(journal, "order-crash", "tok-crash", "crystal_10000");
+            PurchaseJournal.MarkGranted(journal, entry);
+
+            var bridge = new MockBridge
+            {
+                OnConnect = () => new Result<bool>(Status.Failure, "no connection")
+            };
+            var executor = CreateExecutor(bridge);
+
+            await executor.RestorePurchasesAsync();
+
+            Assert.AreEqual(0, bridge.GetPurchasesCallCount, "GetPurchases must not run without a successful connection");
+
+            // Journal entries are preserved — safe retry next launch.
+            journal = PurchaseJournal.Load();
+            var persisted = PurchaseJournal.FindByOrderId(journal, "order-crash");
+            Assert.IsNotNull(persisted);
+            Assert.IsTrue(persisted.GrantedToSave);
+            Assert.AreEqual("Granted", persisted.State);
+        }
+
+        [Test]
+        public async Task GetPurchasesException_PreservesJournalEntriesForRetry()
+        {
+            // Grant already happened — the SDK call throws. Nothing is lost.
+            SaveSystem.GrantCrystalsIfNotGranted(10_000L, "order-crash2");
+            var journal = PurchaseJournal.Load();
+            var entry = PurchaseJournal.Record(journal, "order-crash2", "tok-crash2", "crystal_10000");
+            PurchaseJournal.MarkGranted(journal, entry);
+
+            var bridge = new MockBridge
+            {
+                OnGetPurchases = () => throw new InvalidOperationException("sdk exploded")
+            };
+            var executor = CreateExecutor(bridge);
+
+            // Must not throw, must not destroy the journal.
+            await executor.RestorePurchasesAsync();
+
+            journal = PurchaseJournal.Load();
+            var persisted = PurchaseJournal.FindByOrderId(journal, "order-crash2");
+            Assert.IsNotNull(persisted, "journal entry survives an exception in GetPurchasesAsync");
+            Assert.IsTrue(persisted.GrantedToSave);
+        }
+
+        [Test]
+        public async Task Purchase_UsesSingleSharedConnection_AcrossCalls()
+        {
+            var bridge = new MockBridge
+            {
+                OnPurchase = id => SuccessResult(MockBridge.MakePurchase("order-s", "tok-s", "crystal_10000"))
+            };
+            var executor = CreateExecutor(bridge);
+
+            await executor.RequestPurchaseAsync("crystal_10000");
+            await executor.RequestPurchaseAsync("crystal_10000");
+
+            Assert.AreEqual(1, bridge.ConnectCallCount,
+                "a single shared connection must be established per executor lifetime");
+        }
+
+        [Test]
+        public async Task ConnectionFailure_ResetsSharedTask_AllowsRetry()
+        {
+            var calls = 0;
+            var bridge = new MockBridge
+            {
+                OnConnect = () =>
+                {
+                    calls++;
+                    return calls == 1
+                        ? new Result<bool>(Status.Failure, "offline")
+                        : MockBridge.NewSuccessfulConnect();
+                },
+                OnPurchase = id => SuccessResult(MockBridge.MakePurchase("order-retry", "tok-retry", "crystal_10000"))
+            };
+            var executor = CreateExecutor(bridge);
+
+            var first = await executor.RequestPurchaseAsync("crystal_10000");
+            Assert.AreEqual(PurchaseOutcome.IapNotReady, first);
+            Assert.AreEqual(0L, SaveSystem.Data.Crystals);
+
+            // Connection failure resets the shared task — retry must reconnect.
+            var second = await executor.RequestPurchaseAsync("crystal_10000");
+            Assert.AreEqual(PurchaseOutcome.Success, second);
+            Assert.AreEqual(2, calls, "failure must reset the shared task so the next caller retries");
+        }
+
+        [Test]
+        public async Task SKUDetails_RequestedOnlyAfterConnection()
+        {
+            // Offline: RefreshPricesAsync never queries the SDK.
+            var offlineBridge = new MockBridge
+            {
+                OnConnect = () => new Result<bool>(Status.Failure, "offline")
+            };
+            var offlineExecutor = CreateExecutor(offlineBridge);
+            var offlineController = CreateController(offlineExecutor);
+
+            await offlineController.RefreshPricesAsync();
+
+            Assert.AreEqual(0, offlineBridge.GetSkuDetailsCallCount,
+                "SKU details must not be requested before a successful connection");
+
+            // Online: exactly one SKU request per refresh.
+            // NOTE (honesty): the mock cannot construct SKUDetails (the SDK's
+            // SKUDetails has no parameterless ctor) — only call-counts are asserted
+            // here. Price-update handling stays unverified until the SDK is imported.
+            var onlineBridge = new MockBridge
+            {
+                OnConnect = () => MockBridge.NewSuccessfulConnect()
+            };
+            var onlineExecutor = CreateExecutor(onlineBridge);
+            var onlineController = CreateController(onlineExecutor);
+            onlineController.SelectCategory(0);
+
+            await onlineController.RefreshPricesAsync();
+
+            Assert.AreEqual(1, onlineBridge.GetSkuDetailsCallCount);
+            Assert.AreEqual(1, onlineBridge.ConnectCallCount);
+
+            // Second refresh: SKU queried again, but the shared connection is reused.
+            await onlineController.RefreshPricesAsync();
+
+            Assert.AreEqual(2, onlineBridge.GetSkuDetailsCallCount);
+            Assert.AreEqual(1, onlineBridge.ConnectCallCount, "connection is shared, not per-call");
+        }
+
+        [Test]
+        public async Task ProductIdMismatch_NeverGrants()
+        {
+            // The SDK reports a purchase of a DIFFERENT product than requested.
+            var bridge = new MockBridge
+            {
+                OnPurchase = id => SuccessResult(MockBridge.MakePurchase("order-m", "tok-m", "crystal_20000"))
+            };
+            var executor = CreateExecutor(bridge);
+
+            var outcome = await executor.RequestPurchaseAsync("crystal_10000"); // asked for 10000
+
+            Assert.AreEqual(PurchaseOutcome.Failed, outcome);
+            Assert.AreEqual(0L, SaveSystem.Data.Crystals, "mismatched purchase must never grant");
+
+            var journal = PurchaseJournal.Load();
+            Assert.IsNull(PurchaseJournal.FindByOrderId(journal, "order-m"));
+        }
+
+        [Test]
+        public async Task MissingOrderId_NeverGrants()
+        {
+            var bridge = new MockBridge
+            {
+                OnPurchase = id => SuccessResult(MockBridge.MakePurchase("", "tok-o", "crystal_10000"))
+            };
+            var executor = CreateExecutor(bridge);
+
+            var outcome = await executor.RequestPurchaseAsync("crystal_10000");
+
+            Assert.AreEqual(PurchaseOutcome.Failed, outcome);
+            Assert.AreEqual(0L, SaveSystem.Data.Crystals);
+            Assert.AreEqual(0, PurchaseJournal.Load().Entries.Count);
+        }
+
+        [Test]
+        public async Task MissingPurchaseToken_NeverGrants()
+        {
+            var bridge = new MockBridge
+            {
+                OnPurchase = id => SuccessResult(MockBridge.MakePurchase("order-t", "", "crystal_10000"))
+            };
+            var executor = CreateExecutor(bridge);
+
+            var outcome = await executor.RequestPurchaseAsync("crystal_10000");
+
+            Assert.AreEqual(PurchaseOutcome.Failed, outcome);
+            Assert.AreEqual(0L, SaveSystem.Data.Crystals);
+            Assert.AreEqual(0, PurchaseJournal.Load().Entries.Count);
+        }
+
+        [Test]
+        public async Task WrongPackageName_NeverGrants()
+        {
+            var bridge = new MockBridge
+            {
+                OnPurchase = id => SuccessResult(MockBridge.MakePurchase(
+                    "order-p", "tok-p", "crystal_10000",
+                    packageName: "com.attacker.fake"))
+            };
+            var executor = CreateExecutor(bridge);
+
+            var outcome = await executor.RequestPurchaseAsync("crystal_10000");
+
+            Assert.AreEqual(PurchaseOutcome.Failed, outcome);
+            Assert.AreEqual(0L, SaveSystem.Data.Crystals);
+        }
+
+        [Test]
+        public async Task ConsumeFailureRetriedOnRestore_NoDoubleGrant()
+        {
+            // Grant happened; consume failed. Restore must retry the consume
+            // without double-granting.
+            SaveSystem.GrantCrystalsIfNotGranted(10_000L, "order-retry-consume");
+            var journal = PurchaseJournal.Load();
+            var entry = PurchaseJournal.Record(journal, "order-retry-consume", "tok-retry-consume", "crystal_10000");
+            PurchaseJournal.MarkGranted(journal, entry);
+
+            var bridge = new MockBridge
+            {
+                OnConsume = _ => new Result<bool>(Status.Failure, "consume failed"),
+                OnGetPurchases = () => NewPurchasesResult(
+                    MockBridge.MakePurchase("order-retry-consume", "tok-retry-consume", "crystal_10000"))
+            };
+            var executor = CreateExecutor(bridge);
+
+            await executor.RestorePurchasesAsync();
+
+            Assert.AreEqual(10_000L, SaveSystem.Data.Crystals, "grant survives; never double-grant");
+            journal = PurchaseJournal.Load();
+            entry = PurchaseJournal.FindByOrderId(journal, "order-retry-consume");
+            Assert.AreEqual("Granted", entry.State, "consume failed — journal must stay unconsumed");
+
+            // Retry with a working consume — journal flips to Consumed.
+            bridge.OnConsume = _ => MockBridge.NewSuccessfulConsume();
+            await executor.RestorePurchasesAsync();
+
+            journal = PurchaseJournal.Load();
+            entry = PurchaseJournal.FindByOrderId(journal, "order-retry-consume");
+            Assert.AreEqual("Consumed", entry.State);
+            Assert.AreEqual(10_000L, SaveSystem.Data.Crystals, "still exactly one grant");
+        }
+
         // ---- Helpers -------------------------------------------------------
+
+        private SimorghDominion.Store.StoreController CreateController(PurchaseExecutor executor)
+        {
+            var go = new GameObject("FlowTestController");
+            _created.Add(go);
+            var controller = go.AddComponent<SimorghDominion.Store.StoreController>();
+            // Inject the executor — no Inspector wiring in tests.
+            controller.SetExecutorForTest(executor);
+            return controller;
+        }
 
         private static Result<PurchaseInfo> NewPendingPurchase()
         {

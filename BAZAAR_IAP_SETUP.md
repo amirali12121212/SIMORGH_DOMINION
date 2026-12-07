@@ -83,10 +83,21 @@ Namespace: `Bazaar.Poolakey` (C#), methods return `async Task<Result<T>>` **or**
 
 ## 6. Connection & lifecycle
 
-1. **Awake / Start:** create `Payment`, call `await payment.Connect()`.
-2. **App quit:** `payment.Disconnect()` (hook `OnApplicationQuit` or `OnDestroy`).
-3. **Non-Android:** `Connect()` resolves immediately with `Status.Failure` (`"Bazaar plugins only support Android platform!"`) — code must handle this without crashing.
-4. **Purchases that depend on network state:** `Connect()` may fail due to disconnected/login states. Surface those messages to the user (e.g. "Install Bazaar", "Sign in to Bazaar") — never simulate a success.
+1. **Awake / Start:** create `Payment`; the flow establishes the connection
+   once via a **single shared, single-flight connection task**
+   (`PurchaseExecutor.EnsureConnectionAsync`). Concurrent callers (restore,
+   price refresh, purchase) share one in-flight SDK connection.
+2. **Order of operations:** connect → connection status must be `Success` →
+   restoration runs → SKU details are fetched (prices). Restore and price
+   refresh never run against an unconnected bridge.
+3. **App quit:** `payment.Disconnect()` (hook `OnApplicationQuit` or `OnDestroy`).
+4. **Non-Android:** `Connect()` resolves immediately with `Status.Failure` (`"Bazaar plugins only support Android platform!"`) — code must handle this without crashing.
+5. **Offline is a healthy state:** the store UI renders from local data and
+   stays usable offline. Only store operations (restore, refresh, purchase,
+   consume) require Bazaar.
+6. **Purchases that depend on network state:** `Connect()` may fail due to disconnected/login states. Surface those messages to the user (e.g. "Install Bazaar", "Sign in to Bazaar") — never simulate a success.
+7. **Failure resets the shared task** — a failed connection does not poison
+   the retry path; the next caller re-attempts the SDK connection.
 
 ## 7. What the RSA key is for
 
@@ -109,9 +120,13 @@ In Unity, run these menu items (Editor):
 - `Simorgh Dominion ▸ Build Shop Scene & Prefabs`
   — creates `Assets/Scenes/ShopScene.unity`, `ProductCard.prefab` and
   `CategoryTab.prefab`, and wires the IAP/UI components automatically.
-- `Simorgh Dominion ▸ Register Crystal Packs (only after Bazaar confirms)`
-  — registers all 15 crystal packs in the local save (deployment flow).
-  Only run this AFTER the products are confirmed in the Bazaar console.
+- `Simorgh Dominion ▸ Confirm Crystal Packs (manual, no code write)`
+  — prints the proposed product ids as a printed checklist and points at
+  `ProductCatalogue.BuildTimeConfirmedProductIds`. **It does not write any
+  registration to the player's save.** Shipped registrations are build-time:
+  add the id to that list (after Bazaar confirms the product in the console)
+  and rebuild the APK. The local save registration path is dev/test only and
+  must not be relied on for a shipped APK.
 
 ## 9. Android-side configuration
 
@@ -136,8 +151,10 @@ documentation. Notably verified:
 - `Connect` on non-Android resolves with `Result.GetDefault()` (Failure —
   "Bazaar plugins only support Android platform!"), without calling the bridge.
 - `Purchase` is `Purchase(string productId, SKUDetails.Type type = inApp, Action<Result<PurchaseInfo>> onStart = null, Action<Result<PurchaseInfo>> onComplete = null, string payload = "", string dynamicPriceToken = null)`.
-- `SKUDetails` defaults `isAvailable = true` and is the ONLY source of truth
-  for availability — the game never invents it.
+- `SKUDetails` defaults `isAvailable = true` and the SDK never parses it —
+  availability shown in the store comes from `GetSkuDetails` output, and is
+  displayed with that caveat (never fabricated; never trusted as server-side
+  verification).
 - `PurchaseInfo` has `purchaseState` (`Purchased = 0`, `Refunded = 1`,
   `Consumed = 2`) — all grants require `Purchased`.
 - `Consume(string token)` never accepts a product id — only the token.
@@ -145,11 +162,32 @@ documentation. Notably verified:
 - `SecurityCheck.Enable(key)` + `PaymentConfiguration(securityCheck)` +
   `new Payment(config)` is the exact official construction pattern.
 - `SecurityCheck.Disable()` exists only for Bazaar's REST API — never used.
+- On the **purchase** path (`PaymentCallbackProxy.onSuccess`), the SDK parses
+  `purchaseState` (`(PurchaseInfo.State)purchaseState`), `orderId`,
+  `purchaseToken`, `payload`, `packageName`, `productId`, `purchaseTime`,
+  `originalJson`, `dataSignature` — `purchaseState` is meaningful.
+- On the **restore** path (`PurchasesCallbackProxy` →
+  `new PurchaseInfo(entity)`), the SDK parses only `orderId`,
+  `purchaseToken`, `payload`, `packageName`, `productId`, `originalJson`,
+  `dataSignature`, `purchaseTime` — `purchaseState` is **NOT parsed** and
+  defaults to `Purchased = 0`. Restore code must not rely on it.
+- `SKUDetails.isAvailable` defaults to `true` and is never parsed by the SDK —
+  treat SKU availability from `GetSkuDetails` as the intended runtime source
+  of truth with that caveat; never invent availability.
+- `GetSkuDetails` auto-invokes `checkTrialSubscriptionState` when a
+  `trial_subscription` SKU appears in the result — this project never requests
+  subscription or trial ids.
 
 ## 13. Crash-safety + restore (this project)
 
-- Both `save_local.json` and `purchase_journal.json` are written atomically
-  (temp file + replace) so a crash mid-write cannot half-write the file.
+- Both `save_local.json` and `purchase_journal.json` are written by
+  `SafeAtomicFile.ReplaceAtomic`: a temp file is written and then
+  `File.Move(tmp, path, overwrite: true)` (or `File.Replace`) is attempted —
+  an atomic rename on the same filesystem. On platforms where the
+  overwrite-capable move is unavailable, the helper falls back to
+  `File.Copy(tmp, path, true)`, which is **best-effort only and NOT guaranteed
+  atomic** — the resulting file is validated at load time and a corrupted
+  file falls back to a fresh start. Never assume the fallback is atomic.
 - Crystal grants are guarded by `LastGrantedOrderId` written **atomically in
   the same save write as the balance** — this closes the classic crash window
   (grant persisted, journal mark not yet persisted).
@@ -190,10 +228,31 @@ does not pretend otherwise. Permanent ownership is restorable via
 - [ ] Register the 15 crystal packs as **consumable** products in the console
       (see STORE_CATALOGUE.md §3); keep future-category products draft.
 - [ ] Do NOT invent prices / currencies — confirm them in the console.
-- [ ] After registration: run
-      `Simorgh Dominion ▸ Register Crystal Packs` (Deployment flow),
-      confirm `That product is confirmed` in the Bazaar console first.
+- [ ] **Build-time registration (ships with the APK):** add each confirmed
+      id to `ProductCatalogue.BuildTimeConfirmedProductIds`
+      (`Assets/Scripts/Data/Store/ProductCatalogue.cs`), then rebuild the APK.
+      The local-save `RegisterCrystalPacksAfterConsole` menu item does NOT
+      reach players — never rely on it for shipping.
 - [ ] Run the store scene and confirm: real prices, buy buttons,
       availability badges, and the toast messages work end to end.
 - [ ] Test a cancellation and a failure in the Bazaar test flow — nothing
       should be granted in either path.
+
+
+## 15. Purchase-result validation (this project)
+
+Before any reward (crystal balance, permanent ownership) is granted, the
+SDK result must pass **strict validation** (`PurchaseExecutor.ResolveResult` /
+`ValidatePurchaseData`):
+
+- SDK result status == `Success` (never assume on any other path).
+- SDK `PurchaseInfo.purchaseState` == `Purchased` **on the purchase path**
+  (restore path cannot verify this — see §12).
+- returned `productId` == the requested product.
+- `orderId` non-empty.
+- `purchaseToken` non-empty.
+- `packageName` == `Application.identifier` (when the identifier is set).
+
+Any failure → no grant, no journal write, UI shows the reason. The check is
+applied identically on the live-purchase path and (with the state check
+skipped) on the restore path.

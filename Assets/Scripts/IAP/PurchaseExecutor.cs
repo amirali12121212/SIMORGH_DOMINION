@@ -45,6 +45,63 @@ namespace SimorghDominion.IAP
         /// <summary>Test seam — injects a test-only double. Never used in production.</summary>
         internal void SetBridgeForTest(IBazaarBridge bridge) => _bridgeOverride = bridge;
 
+        /// <summary>Memoized successful connection result — offline retry stays allowed.</summary>
+        private Result<bool> _successfulConnectionResult;
+
+        /// <summary>The in-flight connect — concurrent callers share this one task.</summary>
+        private Task<Result<bool>> _inflightConnectionTask;
+
+        /// <summary>
+        /// Establishes the Bazaar connection at most once per lifetime. Concurrent
+        /// callers share one in-flight task. On success the result is memoized and
+        /// reused; on failure the memos are cleared so the next caller retries.
+        /// Offline is a healthy state — this returns the SDK result without throwing.
+        /// </summary>
+        public async Task<Result<bool>> EnsureConnectionAsync()
+        {
+            if (_successfulConnectionResult != null)
+                return _successfulConnectionResult;
+
+            if (_inflightConnectionTask != null)
+                return await _inflightConnectionTask;
+
+            var task = ConnectCoreAsync();
+            _inflightConnectionTask = task;
+            try
+            {
+                var result = await task;
+                if (result != null && result.status == Status.Success)
+                    _successfulConnectionResult = result; // memoized — retry-safe
+                return result ?? new Result<bool>(Status.Failure, "No connection result.");
+            }
+            finally
+            {
+                _inflightConnectionTask = null; // in-flight marker cleared;
+                                                 // a later retry re-connects.
+            }
+        }
+
+        private async Task<Result<bool>> ConnectCoreAsync()
+        {
+            var bridge = Bridge;
+            if (bridge == null || !bridge.IsConfigured)
+            {
+                return new Result<bool>(Status.Failure, "IAP not configured.");
+            }
+            try
+            {
+                var result = await bridge.ConnectAsync();
+                if (result == null || result.status != Status.Success)
+                    Debug.LogWarning($"[IAP] Connect result not successful: {(result == null ? "no result" : result.status.ToString())}");
+                return result ?? new Result<bool>(Status.Failure, "No connection result.");
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[IAP] Connection attempt failed: {e.Message}");
+                return new Result<bool>(Status.Failure, e.Message);
+            }
+        }
+
         /// <summary>The SDK surface this executor drives.</summary>
         public IBazaarBridge Bridge => (_bridgeOverride ?? _iapManager) as IBazaarBridge;
 
@@ -126,8 +183,8 @@ namespace SimorghDominion.IAP
                 }
 
                 onStatus?.Invoke("Connecting to Bazaar...");
-                var connectResult = await bridge.ConnectAsync();
-                if (connectResult.status != Status.Success)
+                var connectResult = await EnsureConnectionAsync();
+                if (connectResult == null || connectResult.status != Status.Success)
                 {
                     onStatus?.Invoke("Bazaar connection failed.");
                     outcome = PurchaseOutcome.IapNotReady;
@@ -152,7 +209,7 @@ namespace SimorghDominion.IAP
                 }
 
                 SetPhase(PurchasePhase.Done);
-                outcome = ResolveResult(result, definition, onStatus);
+                outcome = ResolveResult(result, definition, productId, onStatus);
                 return outcome;
             }
             catch (Exception e)
@@ -173,7 +230,34 @@ namespace SimorghDominion.IAP
             Debug.Log("[IAP] Purchase flow started.");
         }
 
-        private PurchaseOutcome ResolveResult(Result<PurchaseInfo> result, ProductDefinition definition, Action<string> onStatus)
+        /// <summary>
+        /// Validates SDK-returned purchase data BEFORE anything is granted.
+        /// Returns null when the data is valid, otherwise a human-readable reason.
+        /// </summary>
+        /// <remarks>
+        /// Purchase path (live callback): purchaseState is parsed by the SDK and is
+        /// verified. Restore path: the SDK 2.1.1 never parses purchaseState on
+        /// GetPurchases (it defaults to Purchased=0), so the state check is skipped
+        /// there — the other fields are still required.
+        /// </remarks>
+        private static string ValidatePurchaseData(PurchaseInfo data, string requestedProductId, bool verifyState)
+        {
+            if (data == null) return "No purchase data.";
+            if (verifyState && data.purchaseState != PurchaseInfo.State.Purchased)
+                return "Purchase state is not Purchased.";
+            if (string.IsNullOrEmpty(data.orderId))
+                return "Purchase orderId is empty.";
+            if (string.IsNullOrEmpty(data.purchaseToken))
+                return "Purchase token is empty.";
+            if (data.productId != requestedProductId)
+                return $"Purchased product '{data.productId}' does not match requested '{requestedProductId}'.";
+            // packageName verification — only meaningful when the platform exposes the identifier.
+            if (!string.IsNullOrEmpty(Application.identifier) && data.packageName != Application.identifier)
+                return $"Package name '{data.packageName}' does not match this app.";
+            return null;
+        }
+
+        private PurchaseOutcome ResolveResult(Result<PurchaseInfo> result, ProductDefinition definition, string requestedProductId, Action<string> onStatus)
         {
             if (result == null)
             {
@@ -186,11 +270,20 @@ namespace SimorghDominion.IAP
             {
                 var data = result.data;
 
+                // purchaseState mismatch: already refunded / consumed — the grant must never happen.
                 if (data.purchaseState != PurchaseInfo.State.Purchased)
                 {
                     onStatus?.Invoke("Purchase state is not Purchased.");
-                    // Never grant anything on a refunded/consumed state.
                     return PurchaseOutcome.RefundOrFinalized;
+                }
+
+                // Strict validation — mismatch/empty fields are never granted.
+                var validationError = ValidatePurchaseData(data, requestedProductId, verifyState: true);
+                if (validationError != null)
+                {
+                    Debug.LogWarning($"[IAP] Rejected purchase: {validationError}");
+                    onStatus?.Invoke(validationError);
+                    return PurchaseOutcome.Failed;
                 }
 
                 return GrantAndConsume(data, definition, onStatus);
@@ -315,7 +408,8 @@ namespace SimorghDominion.IAP
         /// <summary>
         /// Restores permanent ownership from Bazaar's server-side purchase
         /// list and re-attempts consumption of outstanding consumables.
-        /// Safe to call at app start after Connect succeeds.
+        /// Safe to call at app start. Never clears or rewrites the journal on
+        /// failure — outstanding entries are preserved for safe retry.
         /// </summary>
         public async Task RestorePurchasesAsync()
         {
@@ -326,71 +420,127 @@ namespace SimorghDominion.IAP
                 return;
             }
 
-            // Always connect before roster/purchase queries (official flow).
+            // Single shared connect — the same task used by purchase and refresh.
+            // Only a successful connection proceeds to GetPurchasesAsync.
+            Result<bool> connectResult;
             try
             {
-                await bridge.ConnectAsync();
+                connectResult = await EnsureConnectionAsync();
             }
             catch (Exception e)
             {
                 Debug.LogWarning($"[IAP] Restore connect failed: {e.Message}");
                 return;
             }
-
-            var result = await bridge.GetPurchasesAsync();
-            if (result.status != Status.Success || result.data == null)
+            if (connectResult == null || connectResult.status != Status.Success)
             {
-                Debug.Log($"[IAP] Restore failed: {result.status} {result.message}");
+                Debug.Log($"[IAP] Restore skipped — connection not successful ({(connectResult == null ? "no result" : connectResult.status.ToString())}).");
                 return;
             }
 
-            var journal = PurchaseJournal.Load();
+            Result<List<PurchaseInfo>> result;
+            try
+            {
+                result = await bridge.GetPurchasesAsync();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[IAP] Restore failed — GetPurchasesAsync threw: {e.Message}");
+                return; // journal entries untouched — safe retry next launch
+            }
+            if (result == null || result.status != Status.Success || result.data == null)
+            {
+                Debug.Log($"[IAP] Restore failed: {(result == null ? "no result" : result.status.ToString())}");
+                return;
+            }
+
             var ownedPermanents = new List<string>();
 
             foreach (var purchase in result.data)
             {
-                if (purchase == null) continue;
-                var definition = ProductCatalogue.GetById(purchase.productId);
-                if (definition == null) continue;
-
-                if (definition.Type == ProductType.NonConsumable)
+                try
                 {
-                    if (purchase.purchaseState == PurchaseInfo.State.Purchased)
+                    if (purchase == null) continue;
+                    var definition = ProductCatalogue.GetById(purchase.productId);
+                    if (definition == null) continue;
+
+                    if (definition.Type == ProductType.NonConsumable)
+                    {
+                        // Skip state check on restore (unparseable — defaults to Purchased=0);
+                        // id/token/packageName are still required for a permanent grant.
+                        var permanentError = ValidatePurchaseData(purchase, purchase.productId, verifyState: false);
+                        if (permanentError != null)
+                        {
+                            Debug.LogWarning($"[IAP] Skipped unverifiable permanent purchase: {permanentError}");
+                            continue;
+                        }
                         ownedPermanents.Add(purchase.productId);
-                    continue;
-                }
+                        continue;
+                    }
 
-                // Consumable restoration:
-                if (purchase.purchaseState != PurchaseInfo.State.Purchased)
-                    continue; // already consumed / refunded — do not re-grant
+                    // Consumable restoration: strict validation BEFORE any grant.
+                    // (purchaseState is not parsed on restore — it defaults to Purchased —
+                    //  but guard against an explicit non-Purchased state anyway.)
+                    if (purchase.purchaseState != PurchaseInfo.State.Purchased)
+                        continue; // already consumed / refunded — do not re-grant
 
-                var entry = PurchaseJournal.Record(journal, purchase.orderId, purchase.purchaseToken, purchase.productId);
-                if (!entry.GrantedToSave)
-                {
-                    SaveSystem.GrantCrystalsIfNotGranted(definition.CrystalAmount, purchase.orderId);
-                    entry.GrantedCrystals = definition.CrystalAmount;
-                    entry.GrantedType = "Consumable";
-                    PurchaseJournal.MarkGranted(journal, entry);
+                    var validationError = ValidatePurchaseData(purchase, purchase.productId, verifyState: false);
+                    if (validationError != null)
+                    {
+                        Debug.LogWarning($"[IAP] Skipped unverifiable consumable purchase: {validationError}");
+                        continue; // do not grant, do not journal-mark
+                    }
+
+                    var journal = PurchaseJournal.Load();
+                    var entry = PurchaseJournal.Record(journal, purchase.orderId, purchase.purchaseToken, purchase.productId);
+                    if (!entry.GrantedToSave)
+                    {
+                        SaveSystem.GrantCrystalsIfNotGranted(definition.CrystalAmount, purchase.orderId);
+                        entry.GrantedCrystals = definition.CrystalAmount;
+                        entry.GrantedType = "Consumable";
+                        PurchaseJournal.MarkGranted(journal, entry);
+                    }
+                    // Re-load (the grant writes may have replaced the file) and re-check.
+                    journal = PurchaseJournal.Load();
+                    entry = PurchaseJournal.FindByOrderId(journal, purchase.orderId);
+                    if (entry != null && !string.IsNullOrEmpty(entry.PurchaseToken) && entry.State != "Consumed")
+                    {
+                        await ConsumeAfterGrantAsync(entry.PurchaseToken);
+                    }
                 }
-                if (!string.IsNullOrEmpty(entry.PurchaseToken) && entry.State != "Consumed")
+                catch (Exception e)
                 {
-                    await ConsumeAfterGrantAsync(entry.PurchaseToken);
+                    Debug.LogWarning($"[IAP] Restore entry skipped: {e.Message}");
                 }
             }
 
             if (ownedPermanents.Count > 0)
             {
-                SaveSystem.MergePermanentOwnership(ownedPermanents);
-                Debug.Log($"[IAP] Restored {ownedPermanents.Count} permanent product(s).");
+                try
+                {
+                    SaveSystem.MergePermanentOwnership(ownedPermanents);
+                    Debug.Log($"[IAP] Restored {ownedPermanents.Count} permanent product(s).");
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning($"[IAP] Restore failed to merge ownership: {e.Message}");
+                }
             }
 
             // Retry consumption of anything still outstanding.
             // Reload — the Consume calls above re-wrote the file.
-            journal = PurchaseJournal.Load();
-            foreach (var entry in PurchaseJournal.GetUnconsumed(journal))
+            try
             {
-                if (!string.IsNullOrEmpty(entry.PurchaseToken))
-                    await ConsumeAfterGrantAsync(entry.PurchaseToken);
+                var journal = PurchaseJournal.Load();
+                foreach (var entry in PurchaseJournal.GetUnconsumed(journal))
+                {
+                    if (!string.IsNullOrEmpty(entry.PurchaseToken))
+                        await ConsumeAfterGrantAsync(entry.PurchaseToken);
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[IAP] Unconsumed-entry retry failed: {e.Message}");
             }
         }
     }

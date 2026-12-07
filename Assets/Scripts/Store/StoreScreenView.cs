@@ -102,11 +102,33 @@ namespace SimorghDominion.Store
             _controller.SelectCategory(0);
             Toast("خوش آمدید — اینجا مرکز خرید شماست");
             RefreshBalance();
-            _ = _controller.RefreshPricesAsync();
 
-            // Restore permanent ownership and retry any outstanding consumables.
-            // Fire-and-forget — restore is best-effort and never blocks the UI.
-            _ = _controller.RestorePurchasesAsync();
+            // Lifecycle: connect → (success) → restore → refresh prices.
+            // Runs one sequential async flow so the UI never starts SKU/restore
+            // work against an unconnected bridge. Offline is a healthy state —
+            // the cards render immediately and stay usable.
+            _ = InitializeStoreAsync();
+        }
+
+        private async System.Threading.Tasks.Task InitializeStoreAsync()
+        {
+            try
+            {
+                await _controller.RestorePurchasesAsync();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[Store] Restore failed: {e.Message}");
+            }
+            try
+            {
+                await _controller.RefreshPricesAsync();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[Store] Price refresh failed: {e.Message}");
+            }
+            RefreshBalance();
         }
 
         // ---- Tabs -----------------------------------------------------------

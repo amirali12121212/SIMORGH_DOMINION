@@ -55,11 +55,13 @@ Tools: tools/ (consistency + content validators — run without Unity)
 4. Run `Simorgh Dominion ▸ Build Game Scene` to generate `Assets/Scenes/GameScene.unity` (RTL skeleton) and
    `Simorgh Dominion ▸ Build Shop Scene & Prefabs` for the store prefabs.
 5. Register the crystal products in the Bazaar developer console
-   (`STORE_CATALOGUE.md`), then run
-   `Simorgh Dominion ▸ Register Crystal Packs` to mark them registered.
+   (`STORE_CATALOGUE.md`), then add each confirmed id to
+   `ProductCatalogue.BuildTimeConfirmedProductIds` and rebuild the APK —
+   the local-save registration menu does not reach players.
    The store restores permanent ownership + outstanding consumables on every
-   launch (`RestorePurchasesAsync`) — purchase tokens are never re-granted or
-   re-consumed after a successful purchase.
+   launch after a successful connection (`RestorePurchasesAsync`) —
+   purchase tokens are never re-granted or re-consumed after a successful
+   purchase.
 6. Wire screen views (UGUI bindings) in-engine — see `docs/UI_MODULES.md`.
 7. Build **Android APK** from `File → Build Settings`.
 8. Run the validators (no Unity needed): `python3 tools/check_catalogue.py`,

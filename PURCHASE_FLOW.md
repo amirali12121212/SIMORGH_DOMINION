@@ -24,6 +24,9 @@ PurchaseExecutor.RequestPurchaseAsync(productId)
 Result analysis (never treat Success as success unless status == Success)
    │
    ├── Status.Success + data.purchaseState == Purchased
+   │     ├── (2b) Strict validation: productId matches the requested product,
+   │     │       orderId non-empty, purchaseToken non-empty, packageName
+   │     │       == Application.identifier — any failure → no grant, no journal
    │     ├── (3) Journal lookup: already recorded by orderId? → skip grant
    │     ├── (4) Grant crystals to save (idempotent)
    │     ├── (5) Journal.MarkGranted(orderId, token)
@@ -48,8 +51,9 @@ UI refresh (ownership status + balances)
 ## 2. Idempotency (duplicate-safety)
 
 - **Journal** is a JSON file at
-  `Application.persistentDataPath/purchase_journal.json` — written atomically
-  (temp file + replace).
+  `Application.persistentDataPath/purchase_journal.json` — written via
+  `SafeAtomicFile`: temp file + atomic rename when the platform supports it;
+  `File.Copy` fallback is best-effort, NOT guaranteed atomic.
 - It records, per `orderId`: `{ orderId, purchaseToken, productId, state, granted, consumedAt }`.
 - `granted` is **only flipped true once**. If the SDK callback fires twice (or
   the user double-taps), the journal skips the grant — no double-crediting.
@@ -68,9 +72,12 @@ UI refresh (ownership status + balances)
 ### Crash-safety order of operations
 
 1. Record the journal entry (`Purchased`, ungranted).
-2. Grant crystals/ownership (atomic save; order-id guard in the same write).
+2. Grant crystals/ownership (atomic-ish save; order-id guard in the same write).
 3. Mark the journal Granted.
 4. Consume the token (consumable only).
+
+All four steps are journal-guarded so a crash at any point either re-grants
+exactly once on restore or completes the consume — never double-grants.
 
 Crash at step 1 → next restore re-grants once. Crash at step 2/3 → the
 order-id guard prevents a double grant. Crash at step 4 → the journal keeps
@@ -92,18 +99,27 @@ the token; next startup re-consumes it.
 
 ## 4. Restoration
 
-- Restoration is wired into the **store screen at startup**
-  (`StoreController.RestorePurchasesAsync()` → plain await inside `Start()`),
-  and is also available from any caller that wants to re-check the SDK.
-- On restore:
-  - Connect first (`ConnectAsync`), then `GetPurchases()`.
+- Restoration is wired into the **store screen at startup**, after a
+  successful shared connection — `StoreController.RestorePurchasesAsync()` →
+  `PurchaseExecutor.EnsureConnectionAsync()` (single shared connection) →
+  `_executor.RestorePurchasesAsync()` awaited inside `InitializeStoreAsync`.
+- On restore, the flow is gated and guarded:
+  - Connect first via the shared connection; **check the actual
+    `ConnectAsync` result status** — only a successful connection proceeds.
+    Offline → restore is skipped silently and the UI stays usable.
+  - `GetPurchases()` is called inside a try/catch — an exception or a
+    non-success result returns without destroying the journal; outstanding
+    entries are preserved for safe retry.
   - For each `purchase.productId` matching a known product:
-    - If permanent with `Purchased` state → merge into `save.permanentOwnership`.
-    - If consumable with `Purchased` state → grant crystals once
+    - If permanent → strict field validation (id/token/packageName) →
+      merge into `save.permanentOwnership`. (Note: the SDK 2.1.1 never parses
+      `purchaseState` on the restore path — it defaults to `Purchased` — so
+      the state check is skipped there.)
+    - If consumable → strict field validation → grant crystals once
       (journal-guarded + order-id guarded), then Consume.
-    - If `purchaseState == Consumed` or `Refunded` → skip; do not re-grant.
-  - Then the unconsumed journal entries are re-tried with `Consume`.
-- **Known limitation (documented from official docs):** a **previously consumed**
+  - Then the unconsumed journal entries are re-tried with `Consume` —
+    grants are never duplicated on retry.
+- Known limitation (documented from official docs): a **previously consumed**
   consumable cannot be re-granted by this app after local data has been
   erased — the SDK reports the purchase as `Consumed`, and crystal balances
   are derived locally. Users who erase local data and have consumed packs

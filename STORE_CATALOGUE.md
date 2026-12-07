@@ -70,26 +70,29 @@ paste it into a spreadsheet or into Bazaar's product import tool.
 - [ ] After registering, fetch **real prices** in-game through
       `payment.GetSkuDetails(...)`. The store UI must display the real price —
       never the proposed id string or a hardcoded amount.
-- [ ] Run in Unity:
-      `Simorgh Dominion ▸ Register Crystal Packs (only after Bazaar confirms)`
-      to mark the products registered in the local save (deployment flow).
+- [ ] Do **not** rely on the editor menu `Register Crystal Packs` — it only
+      writes to the developer's local save, never to the shipped APK.
+- [ ] After registering in the console and fetching real prices, add each
+      confirmed product id to `ProductCatalogue.BuildTimeConfirmedProductIds`
+      (`Assets/Scripts/Data/Store/ProductCatalogue.cs`), then rebuild the APK.
+      That list — not a local save — is what a player's device ships with.
 - [ ] Do **not** register "discounts", "countdown timers", or limited-time
       offers without real in-console support. This store displays only honest
       pricing from the SDK.
 - [ ] Price in a currency consistent with Bazaar (the console's currency).
 - [ ] After registration, confirm each product's **state** (active / disabled / draft)
-      before shipping.
-- [ ] Run `Simorgh Dominion ▸ Register Crystal Packs` — **only** after the
-      products are confirmed (console + SDK `isAvailable == true`). This marks
-      the products registered in the local save and, per the catalogue
-      semantics, moves each from "draft/placeholder" to purchasable. See §2
-      of this file for the unchanged draft rules — future categories stay
-      unavailable until the same flow confirms them.
+      before shipping — an id in the build-time list must match a real
+      Bazaar product.
+- [ ] SDK `isAvailable` caveat (documented in BAZAAR_IAP_SETUP.md §12): the
+      SDK defaults `SKUDetails.isAvailable = true` and does not parse it.
+      Availability in the store is shown per SDK output, with that caveat —
+      never fabricated. Do **not** trust a `true` flag as server verification.
 
 ## 4. What the game does NOT do
 
 - It never stores prices in the catalogue.
 - It never shows fake urgency, limited offers, or purchase countdowns.
 - It never shows a product as purchasable that isn't registered and available
-  in the console. The SDK's `GetSkuDetails` returns `isAvailable: false`
-  for unavailable products — the UI hides the buy button in that case.
+  in the console. SDK `isAvailable` is never parsed by the SDK (it defaults
+  to `true`) — availability display is honest per SDK output only, never
+  fabricated.

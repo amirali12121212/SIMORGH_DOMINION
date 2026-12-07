@@ -68,19 +68,7 @@ namespace SimorghDominion.Core
             try
             {
                 var json = JsonUtility.ToJson(journal, prettyPrint: true);
-                // Atomic write: temp file + replace — a crash mid-write cannot
-                // leave a half-written journal.
-                var tmp = FilePath + ".tmp";
-                File.WriteAllText(tmp, json);
-                try
-                {
-                    File.Replace(tmp, FilePath, null);
-                }
-                catch (Exception)
-                {
-                    File.Copy(tmp, FilePath, true);
-                    File.Delete(tmp);
-                }
+                SafeAtomicFile.ReplaceAtomic(FilePath, json);
             }
             catch (Exception e)
             {

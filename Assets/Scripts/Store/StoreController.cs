@@ -49,6 +49,9 @@ namespace SimorghDominion.Store
     {
         [SerializeField] private PurchaseExecutor _executor;
 
+        /// <summary>Test seam — injects the executor without Unity SerializeField wiring.</summary>
+        internal void SetExecutorForTest(PurchaseExecutor executor) => _executor = executor;
+
         /// <summary>Persian categories in display order.</summary>
         public static readonly IReadOnlyList<StoreCategory> Categories = new[]
         {
@@ -135,9 +138,13 @@ namespace SimorghDominion.Store
                 Debug.LogWarning("[Store] No IAP manager — prices unavailable.");
                 return;
             }
-            if (!_executor.Manager.IsConfigured)
+
+            // SKU details are only fetched after a successful connection.
+            // Offline is a healthy state — the cards stay usable with no prices.
+            var connect = await _executor.EnsureConnectionAsync();
+            if (connect == null || connect.status != Status.Success)
             {
-                Debug.LogWarning("[Store] IAP is not configured — prices unavailable.");
+                Debug.LogWarning("[Store] Connection not successful — prices unavailable.");
                 return;
             }
 
@@ -184,7 +191,11 @@ namespace SimorghDominion.Store
             return Persian.Digits(def.Contents);
         }
 
-        /// <summary>Restores permanent ownership and retries outstanding consumables.</summary>
+        /// <summary>
+        /// Restores permanent ownership and retries outstanding consumables.
+        /// Only runs after a successful shared connection — restore never
+        /// bypasses the connection gate. Shared connection == single in-flight.
+        /// </summary>
         public async Task RestorePurchasesAsync()
         {
             if (_executor == null)
@@ -192,7 +203,17 @@ namespace SimorghDominion.Store
                 Debug.LogWarning("[Store] No executor — restore skipped.");
                 return;
             }
+
+            // Restore only after a successful connection.
+            var connect = await _executor.EnsureConnectionAsync();
+            if (connect == null || connect.status != Status.Success)
+            {
+                Debug.Log("[Store] Restore skipped — connection not successful.");
+                return;
+            }
+
             await _executor.RestorePurchasesAsync();
+            RebuildCards(); // reflect restored ownership
         }
 
         // ---- Purchase ----------------------------------------------------

@@ -43,14 +43,21 @@ namespace SimorghDominion.Editor
                 "ShopScene.unity + prefabs were built. Open the scene and press Play.", "OK");
         }
 
-        [MenuItem("Simorgh Dominion/Register Crystal Packs (only after Bazaar confirms)")]
+        [MenuItem("Simorgh Dominion/Confirm Crystal Packs (manual, no code write)")]
         public static void RegisterCrystalPacksAfterConsole()
         {
-            SimorghDominion.Core.SaveSystem.Load();
+            // This menu item is DELIBERATELY a printable reminder, not a registrar.
+            // Build-time registration lives in ProductCatalogue.BuildTimeConfirmedProductIds
+            // and ships with the APK — local registration (the removed code did this)
+            // never reaches players and must not be relied on.
+            //
+            // Only do ANY registration step after the products exist in the Bazaar console.
             var ids = SimorghDominion.Data.ProductCatalogue.GetCrystalPacks().Select(p => p.Id).ToArray();
-            SimorghDominion.Core.SaveSystem.RegisterProducts(ids);
-            Debug.Log("[ShopSceneBuilder] Crystal packs marked registered. " +
-                      "Only do this after the products are confirmed in the Bazaar console.");
+            Debug.Log("[ShopSceneBuilder] Build-time confirmed product ids (must be confirmed in the Bazaar console):");
+            foreach (var id in ids)
+                Debug.Log($"  {id}");
+            Debug.Log("[ShopSceneBuilder] To ship a product, add its id to " +
+                      "ProductCatalogue.BuildTimeConfirmedProductIds and rebuild the APK.");
         }
 
         // ---------------- Helpers ----------------

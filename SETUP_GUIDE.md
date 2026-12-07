@@ -81,10 +81,11 @@ These run in GitHub Actions on every push (see `.github/workflows/`).
 1. In Bazaar console ▸ products, create all 15 crystal packs from
    `STORE_CATALOGUE.md` (ids are proposed; confirm current pricing/currency
    in the console first).
-2. After confirmation, run in Unity:
-   `Simorgh Dominion ▸ Register Crystal Packs (only after Bazaar confirms)`.
-   This writes the registered ids into the local save. Never do this step
-   before the products exist in the console.
+2. After confirmation, add each id to `ProductCatalogue.BuildTimeConfirmedProductIds`
+   (`Assets/Scripts/Data/Store/ProductCatalogue.cs`) — this is the build-time
+   list that ships with the APK. Never do this step before the products exist
+   in the console. The editor menu item only writes the developer's local save;
+   it never reaches players.
 
 ## 8. Build scenes & prefabs
 

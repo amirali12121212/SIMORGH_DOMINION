@@ -67,19 +67,61 @@ namespace SimorghDominion.Data
     /// </summary>
     public static class ProductCatalogue
     {
-        /// <summary>All proposed product IDs, in display order.</summary>
-        private static readonly IReadOnlyList<ProductDefinition> AllProducts = Build();
-
         /// <summary>
-        /// Product ids confirmed registered in the Bazaar console.
-        /// Only the deployment flow may flip membership — never by hand.
+        /// EXPLICIT BUILD-TIME configuration — the ONLY list that ships with the
+        /// APK, not a developer's local save on a device. Every id in this list
+        /// MUST have been confirmed to exist in the Bazaar console. Add ids here
+        /// (never by hand-flip) after confirming, then rebuild.
+        /// EMPTY in this repository by default — nothing is confirmed yet.
         /// </summary>
+        public static readonly string[] BuildTimeConfirmedProductIds = new string[]
+        {
+            // crystal_10000,  // add after console confirmation (see BAZAAR_IAP_SETUP.md §14)
+            // crystal_20000,
+            // crystal_35000,
+            // crystal_50000,
+            // crystal_75000,
+            // crystal_100000,
+            // crystal_150000,
+            // crystal_200000,
+            // crystal_250000,
+            // crystal_350000,
+            // crystal_450000,
+            // crystal_500000,
+            // crystal_600000,
+            // crystal_700000,
+            // crystal_800000,
+        };
+
+        /// <summary>Build-time ids live in a private set (mutated only by tests).</summary>
+        private static readonly System.Collections.Generic.HashSet<string> BuildTimeSet =
+            new System.Collections.Generic.HashSet<string>(BuildTimeConfirmedProductIds);
+
+        /// <summary>Mutable source of truth for runtime registration (dev/test).</summary>
         private static readonly System.Collections.Generic.HashSet<string> RegisteredIds =
             new System.Collections.Generic.HashSet<string>();
 
-        /// <summary>True when the product was confirmed registered in the Bazaar console.</summary>
+        /// <summary>All proposed product IDs, in display order (crystals first).</summary>
+        private static readonly IReadOnlyList<ProductDefinition> AllProducts = Build();
+
+        /// <summary>
+        /// True when the product is confirmed to exist in Bazaar — either in the
+        /// shipped build-time configuration or in the dev-local save. The SDK's
+        /// SKU availability is the runtime availability source; this flag only
+        /// decides whether the card may be offered to the player.
+        /// </summary>
         public static bool IsRegistered(string productId) =>
-            !string.IsNullOrEmpty(productId) && RegisteredIds.Contains(productId);
+            !string.IsNullOrEmpty(productId) &&
+            (BuildTimeSet.Contains(productId) || RegisteredIds.Contains(productId));
+
+        /// <summary>Test-only reset of the build-time list — never called in production.</summary>
+        internal static void SetBuildTimeForTest(System.Collections.Generic.IEnumerable<string> ids)
+        {
+            BuildTimeSet.Clear();
+            if (ids == null) return;
+            foreach (var id in ids)
+                if (!string.IsNullOrEmpty(id)) BuildTimeSet.Add(id);
+        }
 
         /// <summary>
         /// Marks a product as registered. Called only by the deployment flow
