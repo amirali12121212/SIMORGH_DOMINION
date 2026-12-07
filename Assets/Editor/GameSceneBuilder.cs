@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using TMPro;
 
 namespace SimorghDominion.Editor
@@ -59,7 +60,11 @@ namespace SimorghDominion.Editor
 
             // ---- Root ----
             var root = new GameObject("GameRoot");
-            var manager = root.AddComponent<SimorghDominion.Game.GameManager>();
+            root.AddComponent<SimorghDominion.Game.GameManager>();
+
+            var eventSystemGo = new GameObject("EventSystem");
+            eventSystemGo.AddComponent<EventSystem>();
+            eventSystemGo.AddComponent<StandaloneInputModule>();
 
             // ---- Canvas (RTL, 1080x1920 portrait) ----
             var canvasGo = new GameObject("GameCanvas");
@@ -148,6 +153,7 @@ namespace SimorghDominion.Editor
             var navGrid = nav.AddComponent<GridLayoutGroup>();
             navGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             navGrid.constraintCount = NavLabels.Length;
+            navGrid.startCorner = GridLayoutGroup.Corner.LowerRight;
             navGrid.spacing = new Vector2(4, 4);
             // Fit whatever number of nav buttons we ship into the 1080-wide canvas.
             float available = 1080f - 12f;                    // canvas minus nav padding
