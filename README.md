@@ -1,80 +1,64 @@
 # SIMORGH DOMINION
 
-Offline single-player isometric kingdom strategy game for **Android**.
-Original 2D art — no external or placeholder art assets.
-Persian RTL UI (TextMeshPro RTL), missions, achievements, tutorial, offline play.
-IAP (Cafe Bazaar Poolakey) is **strictly deferred** — no purchase SDK is
-wired up; the store UI displays a Persian notice and the game is fully
-playable without paid crystals. See `BAZAAR_IAP_SETUP.md` for the full setup path.
+**فرمانروایان سیمرغ** is an offline, single-player Persian kingdom strategy game for Android. It uses original Persian-myth-inspired art and gameplay systems for building, resource production, army training, heroes, campaign battles, missions, achievements and a tutorial.
 
-> ⚠️ **Status (2026-12):** this repository was scaffolded in this session.
-> It is **not** a verified Unity build. No Unity editor or Android toolchain
-> is available in the build sandbox, so the scripts, docs and art here are
-> written against the official SDK and docs but **not compiled or device-tested**.
-> Read `TEST_REPORT.md` before shipping.
+## Current development phase
 
-## What's inside
+- Unity target: **6000.0.28f1**.
+- Offline single-player gameplay. No backend, account, multiplayer, chat or always-online requirement.
+- Cafe Bazaar in-app purchases are **deliberately deferred**. The default build contains an offline shop notice; billing source and its tests are excluded unless the explicit `SIMORGH_BAZAAR_IAP` scripting symbol is added later.
+- Current repository includes 27 original PNG assets and content packs for buildings, units, heroes, stages, economy, missions and achievements.
+- The editor scripts generate game scenes and prefabs; they have **not yet been executed in Unity**. No compiled APK, Unity test run or device verification is claimed.
 
-| Area | Documentation | Code |
-|---|---|---|
-| Game structure & pipeline | `ART_PIPELINE.md` | `Assets/Scripts/...` |
-| Cafe Bazaar IAP | `BAZAAR_IAP_SETUP.md` | `Assets/Scripts/IAP/` |
-| Store catalogue | `STORE_CATALOGUE.md` | `Assets/Scripts/Data/ProductCatalogue.cs` |
-| Purchase flow | `PURCHASE_FLOW.md` | `Assets/Scripts/IAP/PurchaseExecutor.cs` |
-| Purchase seam (test-isolated) | `BAZAAR_IAP_SETUP.md` §12 | `Assets/Scripts/IAP/IBazaarBridge.cs` |
-| Testing & honest status | `TEST_REPORT.md` | — |
-| Game content & balance | `docs/GAME_DESIGN.md` | `Assets/Resources/Game/Content/*.json` |
-| Missions / Achievements / Tutorial | `GAME_DESIGN.md` §Missions, `docs/UI_MODULES.md` | `Game/ObjectiveSystem.cs`, `Game/UI/ObjectivesScreen.cs`, `Game/UI/TutorialController.cs` |
-| Game loop & bootstrap | `docs/GAME_LOOP.md` | `Assets/Scripts/Game/GameManager.cs` |
-| UI modules (screens) | `docs/UI_MODULES.md` | `Assets/Scripts/Game/UI/*.cs` |
-| Content update system | `tools/check_manifest.py` | `Assets/Scripts/Game/Content/ContentPackManager.cs` |
+Read `RELEASE_GATE.md` and `TEST_REPORT.md` before treating this as a release build.
 
-## Tech stack / target
+## Main systems
 
-- **Engine:** Unity **6000.0.28f1** (Unity 6 LTS line — matches the official Poolakey sample)
-- **Target:** Android (minSdk 21 / targetSdk 34 — see `BAZAAR_IAP_SETUP.md`)
-- **Store:** Cafe Bazaar via the official [Poolakey Unity SDK 2.1.1](https://github.com/cafebazaar/PoolakeyUnitySdk/releases/tag/2.1.1)
-- **UI:** UI Toolkit-style UGUI + TextMeshPro with RTL (Persian) support
-- **Persistence:** JSON in `Application.persistentDataPath` (local only)
+| Area | Implementation |
+|---|---|
+| Economy, buildings and save data | `Assets/Scripts/Game/GameState.cs`, `GameEconomy.cs` |
+| Army, heroes and battle resolver | `ArmyScreen.cs`, `HeroesScreen.cs`, `BattleSession.cs` |
+| Campaign, missions and achievements | `LevelMapScreen.cs`, `ObjectiveSystem.cs`, `ObjectivesScreen.cs` |
+| Tutorial and settings | `TutorialController.cs`, `SettingsScreen.cs` |
+| Runtime UGUI adapter | `Assets/Scripts/Game/UI/GameSceneRuntimeView.cs` |
+| Art import and scene generation | `Assets/Editor/SimorghArtImporter.cs`, `Assets/Editor/*Builder.cs` |
+| Android build configuration | `Assets/Editor/AndroidBuildConfigurator.cs` |
 
-## Repository layout
+## Open and prepare the project
 
+1. Open the repository folder in Unity **6000.0.28f1**. The checked-in `Packages/manifest.json` pins TextMeshPro, uGUI and Unity Test Framework dependencies.
+2. Wait for Unity to import the assets and create their `.meta` files.
+3. Run the menu commands in this order:
+   - `Simorgh Dominion ▸ Build Game Prefabs`
+   - `Simorgh Dominion ▸ Build Game Scene`
+   - `Simorgh Dominion ▸ Build Launcher Scenes`
+   - `Simorgh Dominion ▸ Build Shop Scene (Purchases Deferred)`
+   - `Simorgh Dominion ▸ Configure Android Build (IAP Deferred)`
+4. Set a unique Android Application Identifier in Player Settings. Select Android as the active platform and use Build Settings to create a debug APK.
+5. Run the EditMode tests with Unity Test Runner and test the APK on a real Android device before any release.
+
+The scene builder now attaches `GameSceneRuntimeView`, which creates the interactive UGUI panels and binds them to the pure gameplay controllers. The generated screens still need in-Unity verification; the builder code itself is not proof of a successful scene or APK.
+
+## Static validation (no Unity required)
+
+Run:
+
+```bash
+python3 tools/validate_project.py
+python3 tools/scan_art.py
+python3 tools/check_catalogue.py
+python3 tools/validate_content.py
+python3 tools/check_manifest.py
 ```
-Assets/
-  Art/            Original artwork (buildings, heroes, soldiers, icons, env, store)
-  Data/Store/     Local catalogue data + importable catalogue CSV
-  Scripts/        Core, Data, IAP, Store code
-  Materials/      Material templates & conventions (create in Unity)
-  Prefabs/ Scenes/  (created in Unity)
-Docs: ART_PIPELINE.md, BAZAAR_IAP_SETUP.md, STORE_CATALOGUE.md, PURCHASE_FLOW.md, SETUP_GUIDE.md, TEST_REPORT.md, docs/GAME_DESIGN.md, docs/GAME_LOOP.md, docs/UI_MODULES.md
-Tools: tools/ (consistency + content validators — run without Unity)
-```
 
-## Quick start (on the real machine with Unity)
+GitHub Actions runs these static checks on pushes and pull requests. They do **not** compile C#, execute Unity EditMode tests, generate scenes or build an APK.
 
-1. Open the folder in Unity 6000.0.28f1.
-2. Follow `SETUP_GUIDE.md`: install the official Poolakey Unity 6 package
-   (v2.1.1) + Google External Dependency Manager + TextMeshPro + RTLTMPro.
-3. Fill in the RSA public key in `Assets/Scripts/IAP/BazaarIapManager.cs`.
-4. Run `Simorgh Dominion ▸ Build Game Scene` to generate `Assets/Scenes/GameScene.unity` (RTL skeleton) and
-   `Simorgh Dominion ▸ Build Shop Scene & Prefabs` for the store prefabs.
-5. Register the crystal products in the Bazaar developer console
-   (`STORE_CATALOGUE.md`), then add each confirmed id to
-   `ProductCatalogue.BuildTimeConfirmedProductIds` and rebuild the APK —
-   the local-save registration menu does not reach players.
-   The store restores permanent ownership + outstanding consumables on every
-   launch after a successful connection (`RestorePurchasesAsync`) —
-   purchase tokens are never re-granted or re-consumed after a successful
-   purchase.
-6. Wire screen views (UGUI bindings) in-engine — see `docs/UI_MODULES.md`.
-7. Build **Android APK** from `File → Build Settings`.
-8. Run the validators (no Unity needed): `python3 tools/check_catalogue.py`,
-   `python3 tools/validate_content.py`, `python3 tools/check_manifest.py`.
+## Known remaining work
 
-See `SETUP_GUIDE.md` for the full, step-by-step guide.
+- Generate the actual `.unity` scenes and `.prefab` assets in Unity; Unity will create their `.meta` files on import.
+- Compile all runtime and editor assemblies; run the active EditMode suite (47 non-IAP tests) in Unity.
+- Verify navigation, saving, first-install initialization, campaign progression, Persian font shaping/RTL, screen scaling and low-end Android performance on a device.
+- Complete the art set: the two non-Simorgh hero portraits, interface details, effects and any remaining environment art are not yet finished. Only 27 PNG files are currently in the repository.
+- Create and inspect an Android APK. No APK currently exists.
 
-## What is NOT done (honest)
-
-- No build was performed here — no Unity/Android toolchain in this environment.
-- The generated artwork is original AI-generated 2D art for pipeline purposes; it is **not** a finished production art set. It has not been imported into Unity (no .meta files — they are generated by Unity on first import).
-- No real Bazaar purchases were made or can be made in this sandbox.
+This project is not ready to ship until the Unity and device gates above pass.
