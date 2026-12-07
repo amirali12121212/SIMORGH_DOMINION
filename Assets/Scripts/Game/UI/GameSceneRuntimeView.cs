@@ -70,7 +70,9 @@ namespace SimorghDominion.Game.UI
         {
             foreach (Transform panel in _screenRoot)
             {
-                if (Enum.TryParse(panel.name.Replace("Screen_", ""), out GameScreen screen))
+                var screenName = panel.name.Replace("Screen_", "");
+                if (screenName == "Reward") screenName = nameof(GameScreen.RewardWindow);
+                if (Enum.TryParse(screenName, out GameScreen screen))
                     RenderScreen(screen);
             }
             _director?.RefreshBalance(GameState.CurrentResources());
