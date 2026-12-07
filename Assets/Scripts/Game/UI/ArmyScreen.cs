@@ -23,6 +23,7 @@ namespace SimorghDominion.Game.UI
         public string CostPerUnit;
         public bool CanTrain;
         public int RecommendedCount;
+        public int CapacityRemaining;
     }
 
     /// <summary>Pure logic for the Army screen.</summary>
@@ -54,6 +55,7 @@ namespace SimorghDominion.Game.UI
                 long wood = GameState.Data?.wood ?? 0;
                 long stone = GameState.Data?.stone ?? 0;
                 var cost = lv?.cost ?? ResourceAmount.Zero();
+                int remainingCapacity = Math.Max(0, ArmyCapacity - GameState.ArmyTotal());
                 long affordable = 0;
                 if (cost != null)
                 {
@@ -78,11 +80,23 @@ namespace SimorghDominion.Game.UI
                     Targeting = def.targeting,
                     Ability = def.ability,
                     CostPerUnit = FormatCost(cost),
-                    CanTrain = (GameState.Data?.gold ?? 0) >= (cost?.gold ?? 0) && (GameState.Data?.wood ?? 0) >= (cost?.wood ?? 0) && (GameState.Data?.stone ?? 0) >= (cost?.stone ?? 0),
-                    RecommendedCount = (int)Math.Min(affordable, 20)
+                    CanTrain = CanTrain(def.id, level, 1),
+                    RecommendedCount = (int)Math.Min(Math.Min(affordable, 20), remainingCapacity),
+                    CapacityRemaining = remainingCapacity
                 });
             }
             return list;
+        }
+
+        public int ArmyCapacity
+        {
+            get
+            {
+                var barracks = GameState.GetBuildingInstance("barracks");
+                if (barracks == null || !barracks.unlocked || _runtime?.Buildings == null) return 0;
+                var definition = _runtime.Buildings.buildings.FirstOrDefault(b => b.id == "barracks");
+                return definition?.Level(barracks.level)?.armySlots ?? 0;
+            }
         }
 
         public UnitDefinition GetDefinition(string id)
@@ -93,7 +107,8 @@ namespace SimorghDominion.Game.UI
         public bool CanTrain(string id, int level, int count)
         {
             var def = GetDefinition(id);
-            if (def == null || count < 1) return false;
+            if (def == null || count < 1 || ArmyCapacity <= 0) return false;
+            if (GameState.ArmyTotal() + count > ArmyCapacity) return false;
             var lv = def.Level(level);
             if (lv == null) return false;
             var cost = lv.cost.Copy();
@@ -104,7 +119,7 @@ namespace SimorghDominion.Game.UI
         public bool Train(string id, int level, int count)
         {
             var def = GetDefinition(id);
-            if (def == null) return false;
+            if (def == null || !CanTrain(id, level, count)) return false;
             return GameState.TrainUnit(def, level, count);
         }
 
