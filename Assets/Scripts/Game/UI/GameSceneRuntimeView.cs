@@ -16,6 +16,7 @@ namespace SimorghDominion.Game.UI
     public sealed class GameSceneRuntimeView : MonoBehaviour
     {
         [SerializeField] private List<Sprite> _artSprites = new List<Sprite>();
+        [SerializeField] private TMP_FontAsset _persianFont;
 
         private readonly Dictionary<string, Sprite> _art = new Dictionary<string, Sprite>(StringComparer.OrdinalIgnoreCase);
         private GameManager _manager;
@@ -426,7 +427,7 @@ namespace SimorghDominion.Game.UI
             return card;
         }
 
-        private static TextMeshProUGUI CreateText(Transform parent, string value,
+        private TextMeshProUGUI CreateText(Transform parent, string value,
             Vector2 min, Vector2 max, float fontSize, Color color,
             TextAlignmentOptions alignment, bool bold)
         {
@@ -439,6 +440,7 @@ namespace SimorghDominion.Game.UI
             rt.offsetMax = Vector2.zero;
 
             var text = go.GetComponent<TextMeshProUGUI>();
+            if (_persianFont != null) text.font = _persianFont;
             text.text = "\u200F" + (value ?? "");
             text.fontSize = fontSize;
             text.color = color;
