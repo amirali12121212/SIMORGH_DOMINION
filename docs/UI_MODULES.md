@@ -63,4 +63,4 @@ The prefab builder has not yet been executed in Unity, so these files are not pr
 
 ## Verification status
 
-Static scripts validate source wiring and asset references. They do not prove the generated scene compiles or that the UI looks correct. Open the generated scenes, compile the project, run the 49 default EditMode tests and verify Persian layout, touch targets, scrolling and low-end Android performance before release.
+Static scripts validate source wiring and asset references. They do not prove the generated scene compiles or that the UI looks correct. Open the generated scenes, compile the project, run the 50 default EditMode tests and verify Persian layout, touch targets, scrolling and low-end Android performance before release.
