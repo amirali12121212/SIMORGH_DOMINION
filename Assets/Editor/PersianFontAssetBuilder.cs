@@ -18,6 +18,8 @@ namespace SimorghDominion.Editor
         private const string FontFolder = "Assets/Fonts";
         private const string FontFilePath = FontFolder + "/Vazirmatn-Regular.ttf";
         private const string LicenseFilePath = FontFolder + "/Vazirmatn-OFL.txt";
+        private const string StreamingAssetsFolder = "Assets/StreamingAssets";
+        private const string PackagedLicensePath = StreamingAssetsFolder + "/Vazirmatn-OFL.txt";
         private const string FontAssetPath = FontFolder + "/PersianFallback SDF.asset";
 
         // Pin a tagged upstream release rather than tracking a moving branch.
@@ -68,7 +70,13 @@ namespace SimorghDominion.Editor
             if (license.IndexOf("SIL OPEN FONT LICENSE", StringComparison.OrdinalIgnoreCase) < 0)
                 throw new InvalidDataException("The downloaded font license did not match the expected SIL Open Font License.");
 
+            // OFL requires the copyright notice and license to accompany redistributed font software.
+            if (!AssetDatabase.IsValidFolder(StreamingAssetsFolder))
+                AssetDatabase.CreateFolder("Assets", "StreamingAssets");
+            File.Copy(LicenseFilePath, PackagedLicensePath, true);
+
             AssetDatabase.ImportAsset(FontFilePath, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset(PackagedLicensePath, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
             var sourceFont = AssetDatabase.LoadAssetAtPath<Font>(FontFilePath);
             if (sourceFont == null)
                 throw new InvalidOperationException("Unity could not import the downloaded Vazirmatn TTF font.");
