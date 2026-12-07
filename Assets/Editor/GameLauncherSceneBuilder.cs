@@ -18,6 +18,7 @@ namespace SimorghDominion.Editor
     public static class GameLauncherSceneBuilder
     {
         const string ScenesFolder = "Assets/Scenes";
+        const string PersianFontPath = "Assets/Fonts/PersianFallback SDF.asset";
 
         [MenuItem("Simorgh Dominion/Build Launcher Scenes")]
         public static void Build()
@@ -94,7 +95,9 @@ namespace SimorghDominion.Editor
             titleRt.anchorMax = new Vector2(0.5f, 0.72f);
             titleRt.pivot = new Vector2(0.5f, 0.5f);
             titleRt.sizeDelta = new Vector2(900, 160);
+            var persianFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(PersianFontPath);
             var titleText = titleGo.AddComponent<TextMeshProUGUI>();
+            if (persianFont != null) titleText.font = persianFont;
             titleText.text = title;
             titleText.fontSize = 56;
             titleText.color = new Color(0.95f, 0.88f, 0.65f);
@@ -119,6 +122,7 @@ namespace SimorghDominion.Editor
             label.transform.SetParent(btn.transform, false);
             FullStretch(label.GetComponent<RectTransform>());
             var labelText = label.AddComponent<TextMeshProUGUI>();
+            if (persianFont != null) labelText.font = persianFont;
             labelText.text = buttonLabel;
             labelText.fontSize = 36;
             labelText.color = Color.white;
