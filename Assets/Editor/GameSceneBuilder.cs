@@ -39,12 +39,14 @@ namespace SimorghDominion.Editor
             "Screen_Heroes",
             "Screen_LevelMap",
             "Screen_Reward",
-            "Screen_Settings"
+            "Screen_Settings",
+            "Screen_Missions",
+            "Screen_Achievements"
         };
 
         public static readonly string[] NavLabels = new[]
         {
-            "منو", "قلمرو", "ارتش", "قهرمانان", "نقشه", "فروشگاه", "تنظیمات"
+            "منو", "قلمرو", "ارتش", "قهرمانان", "نقشه", "فروشگاه", "تنظیمات", "مأموریت‌ها", "دستاوردها"
         };
 
         [MenuItem("Simorgh Dominion/Build Game Scene")]
@@ -147,7 +149,10 @@ namespace SimorghDominion.Editor
             navGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             navGrid.constraintCount = NavLabels.Length;
             navGrid.spacing = new Vector2(4, 4);
-            navGrid.cellSize = new Vector2(140, 130);
+            // Fit whatever number of nav buttons we ship into the 1080-wide canvas.
+            float available = 1080f - 12f;                    // canvas minus nav padding
+            float cell = (available - 4f * (NavLabels.Length - 1)) / NavLabels.Length;
+            navGrid.cellSize = new Vector2(cell, 130);
             navGrid.padding = new RectOffset(6, 6, 6, 6);
             navGrid.childAlignment = TextAnchor.MiddleCenter;
 

@@ -222,6 +222,44 @@ def validate_stages(data, unit_ids, resource_ids):
                 fail(f"stages/'{sid}': rewards use unknown resource '{res}'")
 
 
+
+MISSION_KINDS = {"buildings_built", "kingdom_level", "units_trained", "heroes_recruited", "crystal_earned", "stages_won", "stone_and_wood_dense"}
+
+def validate_objectives(data, kind_file, resource_ids, achievements=False):
+    """Validate missions/achievements entries."""
+    if data is None:
+        return
+    seen = set()
+    for item in data.get("missions" if not achievements else "achievements", []):
+        iid = item.get("id")
+        if not iid:
+            fail(f"{kind_file}: entry missing id")
+            continue
+        if iid in seen:
+            fail(f"{kind_file}: duplicate id '{iid}'")
+        seen.add(iid)
+
+        kind = item.get("kind")
+        if kind not in MISSION_KINDS:
+            fail(f"{kind_file}/'{iid}': unknown kind '{kind}'")
+        threshold = item.get("threshold")
+        if not isinstance(threshold, int) or threshold <= 0:
+            fail(f"{kind_file}/'{iid}': threshold must be a positive int")
+        reward = item.get("reward")
+        if not isinstance(reward, dict):
+            fail(f"{kind_file}/'{iid}': missing reward dict")
+            continue
+        for res, qty in reward.items():
+            if res not in resource_ids:
+                fail(f"{kind_file}/'{iid}': reward uses unknown resource '{res}'")
+            if not isinstance(qty, (int, float)) or qty < 0:
+                fail(f"{kind_file}/'{iid}': negative reward {res}={qty}")
+        if not isinstance(reward.get("gold", 0) + reward.get("wood", 0) + reward.get("stone", 0) + reward.get("crystal", 0), (int, float)) or (reward.get("gold", 0) + reward.get("wood", 0) + reward.get("stone", 0) + reward.get("crystal", 0)) <= 0:
+            fail(f"{kind_file}/'{iid}': reward has no positive value")
+        for field in ("nameFa", "nameEn"):
+            if not item.get(field):
+                fail(f"{kind_file}/'{iid}': missing {field}")
+
 def validate_economy(data, resource_ids):
     if data is None:
         return
@@ -259,6 +297,8 @@ def main():
     validate_stages(stages_data, unit_ids, resource_ids)
     economy_data = load_json("economy.json")
     validate_economy(economy_data, resource_ids)
+    validate_objectives(load_json("missions.json"), "missions", resource_ids)
+    validate_objectives(load_json("achievements.json"), "achievements", resource_ids, achievements=True)
 
     print(f"Buildings: {len(load_json('buildings.json').get('buildings', []))}")
     print(f"Units: {len(unit_ids)}")

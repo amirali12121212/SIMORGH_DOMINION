@@ -14,7 +14,10 @@ is a thin layer that binds to these — no business logic lives in views.
 | 5 | Level map | `Game/UI/LevelMapScreen.cs` | `LevelMapScreen` | Snapshot → StageSnapshot[] |
 | 6 | Reward window | `Game/UI/SettingsScreen.cs` | `RewardWindowViewModel` | Show(stage) / Hide() |
 | 7 | Settings | `Game/UI/SettingsScreen.cs` | `SettingsScreen` | Get / Set toggles / SetVolume / ResetToDefaults |
-| 8 | Store | (done) `SimorghDominion.Store` | (already shipped) | `StoreController` / `StoreScreenView` |
+| 8 | Missions | `Game/UI/ObjectivesScreen.cs` | `ObjectivesScreen` (missions mode) | BuildAll / Claim / ClaimableCount |
+| 9 | Achievements | `Game/UI/ObjectivesScreen.cs` | `ObjectivesScreen` (achievements mode) | BuildAll / Claim / ClaimableCount |
+| 10 | Tutorial | `Game/UI/TutorialController.cs` | `TutorialController` | BuildAll (derived steps) / IsComplete |
+| 11 | Store | (done) `SimorghDominion.Store` | (already shipped) | `StoreController` / `StoreScreenView` |
 
 ## Pure-logic principles
 
@@ -39,7 +42,7 @@ The required visual layer does the following (in views, not in these files):
 
 ## Navigation
 
-`MainMenuController` owns the screen enum. View panels hide/show off
+Navigation includes `Missions` and `Achievements` (9-cell nav bar: منو، قلمرو، ارتش، قهرمانان، نقشه، فروشگاه، تنظیمات، مأموریت‌ها، دستاوردها). Advanced screens remain placeholder shells until views are wired in-engine. `MainMenuController` owns the screen enum. View panels hide/show off
 `OnScreenChanged`. `GameScreenDirector` wires each nav button to
 `menu.Show(GameScreen.X)`; the store is special-cased — it transitions to the
 ShopScene. `MainMenu.unity` / `ArmyScene.unity` / `MapScene.unity` are thin

@@ -89,7 +89,9 @@ namespace SimorghDominion.Game
                 var produced = Runtime.TickProduction();
                 if (produced != null && !produced.IsZero())
                 {
-                    var capped = GameEconomy.AddCapped(GameState.CurrentResources(), produced, Runtime.Economy.storageCaps);
+                    var before = GameState.CurrentResources();
+                    var capped = GameEconomy.AddCapped(before, produced, Runtime.Economy.storageCaps);
+                    GameState.TrackCrystalEarned(capped.crystal - before.crystal);
                     GameState.Data.gold = capped.gold;
                     GameState.Data.wood = capped.wood;
                     GameState.Data.stone = capped.stone;

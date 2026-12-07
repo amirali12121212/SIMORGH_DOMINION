@@ -20,6 +20,8 @@ namespace SimorghDominion.Game
         public HeroCatalogue Heroes { get; private set; }
         public StageCatalogue Stages { get; private set; }
         public EconomyConfig Economy { get; private set; }
+        public MissionCatalogue Missions { get; private set; }
+        public AchievementCatalogue Achievements { get; private set; }
 
         public void LoadOrReset()
         {
@@ -36,9 +38,12 @@ namespace SimorghDominion.Game
             Heroes = ContentLoader.LoadHeroes();
             Stages = ContentLoader.LoadStages();
             Economy = ContentLoader.LoadEconomy();
+            Missions = ContentLoader.LoadMissions();
+            Achievements = ContentLoader.LoadAchievements();
 
             if (Resources == null || Buildings == null || Units == null ||
-                Heroes == null || Stages == null || Economy == null)
+                Heroes == null || Stages == null || Economy == null ||
+                Missions == null || Achievements == null)
             {
                 Debug.LogError("[GameRuntime] One or more content packs failed to load — game cannot continue safely.");
                 return;
@@ -66,7 +71,8 @@ namespace SimorghDominion.Game
         }
 
         public bool IsContentValid => Resources != null && Buildings != null && Units != null &&
-                                      Heroes != null && Stages != null && Economy != null;
+                                      Heroes != null && Stages != null && Economy != null &&
+                                      Missions != null && Achievements != null;
 
         /// <summary>
         /// Test hook: sets all content packs directly, bypassing the Resources
@@ -81,6 +87,23 @@ namespace SimorghDominion.Game
             Heroes = heroes;
             Stages = stages;
             Economy = economy;
+            Missions = new MissionCatalogue();
+            Achievements = new AchievementCatalogue();
+        }
+
+        /// <summary>Test hook including missions/achievements. Never called in production.</summary>
+        internal void SetForTest(ResourceCatalogue resources, BuildingCatalogue buildings, UnitCatalogue units,
+                                 HeroCatalogue heroes, StageCatalogue stages, EconomyConfig economy,
+                                 MissionCatalogue missions, AchievementCatalogue achievements)
+        {
+            Resources = resources;
+            Buildings = buildings;
+            Units = units;
+            Heroes = heroes;
+            Stages = stages;
+            Economy = economy;
+            Missions = missions;
+            Achievements = achievements;
         }
 
         /// <summary>Produces the next 10-second resource tick from buildings.</summary>
@@ -149,6 +172,7 @@ namespace SimorghDominion.Game
             GameState.Data.wood = capped.wood;
             GameState.Data.stone = capped.stone;
             GameState.Data.crystal = capped.crystal;
+            GameState.TrackCrystalEarned(granted.crystal);
             GameState.Data.lastTickUnixSeconds = nowUnixSeconds;
             GameState.Save();
             return granted;

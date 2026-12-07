@@ -54,6 +54,9 @@ namespace SimorghDominion.Game
         public List<GameArmyUnitInstance> army = new List<GameArmyUnitInstance>();
         public List<GameHeroInstance> heroes = new List<GameHeroInstance>();
         public List<string> completedStages = new List<string>();
+        public List<string> claimedMissions = new List<string>();
+        public List<string> claimedAchievements = new List<string>();
+        public long totalCrystalEarned = 0;
         public GameSettings settings = new GameSettings();
         public long lastTickUnixSeconds = 0;
     }
@@ -65,7 +68,7 @@ namespace SimorghDominion.Game
     /// </summary>
     public static class GameState
     {
-        private const int CurrentVersion = 2;
+        private const int CurrentVersion = 3;
 
         /// <summary>Test hook: overrides the save path (unit tests).</summary>
         internal static string FilePathOverride;
@@ -87,6 +90,18 @@ namespace SimorghDominion.Game
                     // from before the update.
                     if (d.lastTickUnixSeconds <= 0)
                         d.lastTickUnixSeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                }
+            },
+            {
+                2,
+                d =>
+                {
+                    // v3 adds missions/achievements: claimed-tracking and the cumulative
+                    // crystal-earned counter. Old saves grant nothing by default.
+                    d.claimedMissions = d.claimedMissions ?? new List<string>();
+                    d.claimedAchievements = d.claimedAchievements ?? new List<string>();
+                    if (d.totalCrystalEarned <= 0)
+                        d.totalCrystalEarned = d.crystal; // best-effort baseline: already-earned crystal counts
                 }
             }
         };
@@ -183,6 +198,8 @@ namespace SimorghDominion.Game
             d.army = d.army ?? new List<GameArmyUnitInstance>();
             d.heroes = d.heroes ?? new List<GameHeroInstance>();
             d.completedStages = d.completedStages ?? new List<string>();
+            d.claimedMissions = d.claimedMissions ?? new List<string>();
+            d.claimedAchievements = d.claimedAchievements ?? new List<string>();
             d.version = CurrentVersion;
             return d;
         }
@@ -364,6 +381,91 @@ namespace SimorghDominion.Game
             return Data?.heroes?.FirstOrDefault(h => h.heroId == heroId);
         }
 
+        // ---- Missions & Achievements ------------------------------------------
+
+        /// <summary>
+        /// Snapshot of every value the objectives measure. Pure — no side effects.
+        /// "buildings_built" intentionally excludes the keep (it is built by
+        /// default) so the mission measures *additional* buildings.
+        /// </summary>
+        public static ObjectiveSnapshot BuildObjectiveSnapshot()
+        {
+            if (Data == null) return new ObjectiveSnapshot();
+            int keepLevel = GetBuildingInstance("keep")?.level ?? 0;
+            int buildingsBuilt = (Data.buildings ?? new List<GameBuildingInstance>())
+                .Count(b => b.id != "keep" && b.unlocked);
+            int units = Data.army?.Sum(a => a.count) ?? 0;
+            int heroes = Data.heroes?.Count(h => h.unlocked) ?? 0;
+            int stages = Data.completedStages?.Count ?? 0;
+            long stoneAndWood = Data.stone + Data.wood;
+            return new ObjectiveSnapshot(keepLevel, buildingsBuilt, units, heroes, stages, Data.totalCrystalEarned, stoneAndWood);
+        }
+
+        /// <summary>
+        /// Records crystal that was granted (production, offline catch-up, stage
+        /// rewards, objective claims). Never subtracts. Does not save — the caller owns persistence.
+        /// </summary>
+        public static void TrackCrystalEarned(long amount)
+        {
+            if (Data == null || amount <= 0) return;
+            Data.totalCrystalEarned += amount;
+        }
+
+        /// <summary>
+        /// Claims a mission or achievement exactly once. Strict rules:
+        ///  - the objective must be complete (measured against live state)
+        ///  - it must not already be claimed (never double-grant)
+        ///  - storage caps bound the reward (no inflation)
+        ///  - requires a valid economy config (never silently grants with no caps)
+        /// Returns true when the claim succeeded.
+        /// </summary>
+        public static bool ClaimObjective(ObjectiveDefinition def, bool isAchievement, EconomyConfig economy)
+        {
+            if (def == null || Data == null) return false;
+            if (economy == null || economy.storageCaps == null) return false;
+
+            var claimed = isAchievement ? Data.claimedAchievements : Data.claimedMissions;
+            if (claimed == null || claimed.Contains(def.id)) return false;
+
+            var snapshot = BuildObjectiveSnapshot();
+            if (!ObjectiveSystem.IsComplete(def, snapshot)) return false;
+
+            var current = CurrentResources();
+            var capped = GameEconomy.AddCapped(current, def.reward, economy.storageCaps);
+            long grantedCrystal = capped.crystal - current.crystal;
+
+            Data.gold = capped.gold;
+            Data.wood = capped.wood;
+            Data.stone = capped.stone;
+            Data.crystal = capped.crystal;
+            claimed.Add(def.id);
+            TrackCrystalEarned(grantedCrystal);
+            Save();
+            return true;
+        }
+
+        /// <summary>True when the objective is fully complete and not yet claimed.</summary>
+        public static bool IsObjectiveClaimable(ObjectiveDefinition def, bool isAchievement)
+        {
+            if (def == null || Data == null) return false;
+            var claimed = isAchievement ? Data.claimedAchievements : Data.claimedMissions;
+            if (claimed != null && claimed.Contains(def.id)) return false;
+            var snapshot = BuildObjectiveSnapshot();
+            return ObjectiveSystem.IsComplete(def, snapshot);
+        }
+
+        /// <summary>Number of missions and achievements reachable to claim right now.</summary>
+        public static (int MissionsToClaim, int AchievementsToClaim) ClaimableObjectives(MissionCatalogue missions, AchievementCatalogue achievements)
+        {
+            int m = 0, a = 0;
+            if (missions != null && achievements != null)
+            {
+                foreach (var def in missions.missions) if (IsObjectiveClaimable(def, false)) m++;
+                foreach (var def in achievements.achievements) if (IsObjectiveClaimable(def, true)) a++;
+            }
+            return (m, a);
+        }
+
         // ---- Campaign ------------------------------------------------------------
 
         public static bool StageCompleted(string stageId)
@@ -379,7 +481,9 @@ namespace SimorghDominion.Game
 
             var current = CurrentResources();
             var capped = GameEconomy.AddCapped(current, stage.rewards, economy?.storageCaps);
+            long grantedCrystal = capped.crystal - current.crystal;
             Data.gold = capped.gold; Data.wood = capped.wood; Data.stone = capped.stone; Data.crystal = capped.crystal;
+            TrackCrystalEarned(grantedCrystal);
             Data.completedStages.Add(stage.id);
             Save();
             return true;

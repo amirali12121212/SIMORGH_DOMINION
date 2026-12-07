@@ -1,18 +1,20 @@
 {
-  "version": 1,
-  "minGameVersion": "1.0.0",
+  "version": 2,
+  "minGameVersion": "1.2.0",
   "sections": [
     "buildings",
     "economy",
     "heroes",
     "resources",
     "stages",
-    "units"
+    "units",
+    "missions",
+    "achievements"
   ],
   "checksums": [
     {
       "section": "buildings",
-      "sha256": "5aaa4e64850cdc08113b5cd089b7205f20ad98bad7f4d60eefb4f77b052c7126"
+      "sha256": "f51e51bad5465cd6fa200bebc696d85efef0d96c8a5ff11bfc8f1bd16160856d"
     },
     {
       "section": "economy",
@@ -32,8 +34,16 @@
     },
     {
       "section": "units",
-      "sha256": "0b1302d1b9d78c90916c0746cd28fa2b198db3beb5d602297f2e7c633616da2e"
+      "sha256": "5e7952476ba54e3f9c1be31a23cfcbfbf438d0b0072002c4e779530ddb5c5861"
+    },
+    {
+      "section": "missions",
+      "sha256": "e14900840008f9186ccec64e4983f9d4d7fc9e609285f050b8c8e996f2e536f2"
+    },
+    {
+      "section": "achievements",
+      "sha256": "735257f984b59bd645de831422bbd74282492b09a4fe53a2fdafc274035f589e"
     }
   ],
-  "description": "Simorgh Dominion v1 content pack — buildings, resources, units, heroes, stages, economy. Original design. Validate with tools/check_manifest.py."
+  "description": "Simorgh Dominion v2 content pack — buildings, resources, units, heroes, stages, economy, missions, achievements. Original design. Validate with tools/check_manifest.py."
 }

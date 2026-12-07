@@ -2,7 +2,10 @@
 
 Offline single-player isometric kingdom strategy game for **Android**.
 Original 2D art — no external or placeholder art assets.
-Cafe Bazaar (Poolakey) in-app purchase integration.
+Persian RTL UI (TextMeshPro RTL), missions, achievements, tutorial, offline play.
+IAP (Cafe Bazaar Poolakey) is **strictly deferred** — no purchase SDK is
+wired up; the store UI displays a Persian notice and the game is fully
+playable without paid crystals. See `BAZAAR_IAP_SETUP.md` for the full setup path.
 
 > ⚠️ **Status (2026-12):** this repository was scaffolded in this session.
 > It is **not** a verified Unity build. No Unity editor or Android toolchain
@@ -21,6 +24,7 @@ Cafe Bazaar (Poolakey) in-app purchase integration.
 | Purchase seam (test-isolated) | `BAZAAR_IAP_SETUP.md` §12 | `Assets/Scripts/IAP/IBazaarBridge.cs` |
 | Testing & honest status | `TEST_REPORT.md` | — |
 | Game content & balance | `docs/GAME_DESIGN.md` | `Assets/Resources/Game/Content/*.json` |
+| Missions / Achievements / Tutorial | `GAME_DESIGN.md` §Missions, `docs/UI_MODULES.md` | `Game/ObjectiveSystem.cs`, `Game/UI/ObjectivesScreen.cs`, `Game/UI/TutorialController.cs` |
 | Game loop & bootstrap | `docs/GAME_LOOP.md` | `Assets/Scripts/Game/GameManager.cs` |
 | UI modules (screens) | `docs/UI_MODULES.md` | `Assets/Scripts/Game/UI/*.cs` |
 | Content update system | `tools/check_manifest.py` | `Assets/Scripts/Game/Content/ContentPackManager.cs` |

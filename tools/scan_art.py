@@ -32,6 +32,16 @@ DESCRIPTIONS = {
     "env_ground_top.png": "Kingdom ground tile",
     "env_kingdom_bg.png": "Kingdom skyline background",
     "store_banner_01.png": "Store banner illustration",
+    "bldg_gold_mine_l1.png": "Gold mine level 1",
+    "bldg_gold_mine_l2.png": "Gold mine level 2",
+    "bldg_iron_mine_l1.png": "Iron mine level 1",
+    "bldg_lumber_mill_l1.png": "Lumber mill level 1",
+    "bldg_warehouse_l1.png": "Warehouse level 1",
+    "bldg_workshop_l1.png": "Workshop level 1",
+    "bldg_temple_l1.png": "Temple level 1",
+    "bldg_treasury_l2.png": "Treasury level 2 (upgraded)",
+    "soldier_spearman_01.png": "Spearman soldier sprite",
+    "soldier_heavy_guard_01.png": "Heavy guard soldier sprite",
 }
 
 

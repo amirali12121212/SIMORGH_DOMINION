@@ -83,8 +83,33 @@ no retries, no streaks — symmetric and balanceable.
 
 ### Save format
 Single JSON at `Application.persistentDataPath/game_state.json`. Versioned
-(currently v1). Corrupt file is backed up and the player starts fresh; a
+(currently v3). Corrupt file is backed up and the player starts fresh; a
 second file `game_state.json.corrupt.<timestamp>` is written.
+
+Version history:
+- v1: initial (buildings, army, heroes, stages, resources)
+- v2: adds offline-tick bookkeeping (`lastTickUnixSeconds`) — v1 saves treated
+  as "just started" (no bonus from before the update)
+- v3: adds missions/achievements — `claimedMissions`, `claimedAchievements`
+  (one-time claims) and `totalCrystalEarned` (cumulative crystal granted by
+  production, offline catch-up, stage rewards and objective claims). Menu
+  grants nothing by default; the v3 baseline uses the current crystal balance.
+
+### Missions & Achievements
+Data-driven: `Assets/Resources/Game/Content/missions.json` (6 missions) and
+`achievements.json` (6 achievements). Kinds measured against live state:
+`buildings_built` (excludes the keep), `kingdom_level` (keep level),
+`units_trained` (army never decreases), `heroes_recruited` (count of unlocked
+heroes), `crystal_earned` (cumulative crystal paid out), `stages_won`
+(completed stages), `stone_and_wood_dense` (current wood + stone stock).
+Claims are one-time, never double-granted, and capped by storage. Claiming is
+performed strictly — incomplete, unknown or already-claimed objectives never
+grant.
+
+### Tutorial
+Pure-logic `TutorialController` derives 5 steps from live state — build a
+building, recruit a unit, recruit a hero, clear stage 1, claim a mission.
+Steps are never stored in the save and never reopen once done.
 
 ## Why data files and not scattered constants
 - Tuning a balance constant is a one-line text edit.

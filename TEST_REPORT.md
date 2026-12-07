@@ -1,6 +1,6 @@
 # TEST REPORT — SIMORGH DOMINION
 
-**Date:** 2026-12-05 (updated)
+**Date:** 2026-12-05 (updated) — mission/achievement/tutorial systems added
 **Branch:** `arena/781cb1a9-simorgh-dominion`
 **Verdict: NOT TESTED ON DEVICE — do not ship until the checklist below is completed on real hardware.**
 
@@ -15,44 +15,36 @@ that is marked ⚠️ is *not yet verified*.
 | Check | Tool | Result |
 |---|---|---|
 | Catalogue consistency (CSV vs C# catalogue) | `python3 tools/check_catalogue.py` | ✅ **PASS** — 15 crystal packs, amounts match, all marked unregistered |
-| Brace/paren balance of every C# file | custom scanner | ✅ **PASS** — no obvious syntax errors (not a compile) |
-| Art manifest (`tools/scan_art.py`) | run | ✅ **PASS** — 17 assets scanned; manifest in `ART_PIPELINE.md` is fresh |
-| Repository scaffold | — | ✅ **CREATED** — `Assets/`, `docs/`, `tools/`, `ProjectSettings/ProjectVersion.txt`, `.gitignore` |
-| Original artwork | generate_image | ⚠️ **COVERED** — 17 assets generated; not yet imported into Unity (no .meta, no IL2CPP verification) |
-| Editor script, runtime view, tests | (static review only) | ⚠️ **NOT RUN** — Unity unavailable |
-| Game content packs (buildings/resources/units/heroes/stages/economy) | `python3 tools/validate_content.py` | ✅ **PASS** — 6 JSON packs validated: ids, levels, resources, art references, stage progression |
-| Game-layer C# (GameContent/ContentLoader/GameEconomy/GameState/GameRuntime/BattleSession/GameManager/UI) | custom brace/paren scanner | ✅ **PASS** — all 25 C# files balanced (not a compile) |
-| Content manifest validation | `python3 tools/check_manifest.py` | ✅ **PASS** — v1 manifest, 6 sections, sha256 checksums match |
-| Game screens (7 pure-logic controllers + reward window + main menu router) | custom brace/paren scanner | ✅ **PASS** — no unbalanced brackets (not a compile) |
-| GameSceneBuilder editor script (game scene skeleton) | static review only | ⚠️ **NOT RUN** — needs Unity Editor |
-| Game state save/load | (static review only) | ⚠️ **NOT RUN** — needs Unity Test Runner |
-| GameLogicTests.cs (14 EditMode tests) | (static review only) | ⚠️ **NOT RUN** — needs Unity Test Runner |
+| Brace/paren balance of every C# file | custom scanner | ✅ **PASS** — 37 C# files, all balanced (not a compile) |
+| Art manifest (`tools/scan_art.py`) | run | ✅ **PASS** — 27 assets scanned; manifest in `ART_PIPELINE.md` is fresh |
+| Game content packs (buildings/resources/units/heroes/stages/economy/missions/achievements) | `python3 tools/validate_content.py` | ✅ **PASS** — 8 JSON packs validated: ids, levels, resources, art references, stage progression, objective kinds/thresholds/rewards |
+| Content manifest validation | `python3 tools/check_manifest.py` | ✅ **PASS** — v2 manifest, 8 sections, sha256 checksums match |
+| Content manifest re-sync tool | `python3 tools/update_content_manifest.py` | ✅ **PASS** — regenerated after JSON edits; checksums re-verified |
+| Art wiring (buildings/units → art) | content rewired + revalidated | ✅ **PASS** — woodmill→lumber mill, quarry→iron mine, goldvault→gold mine, heroshrine→temple, foot→spearman, knight→heavy guard |
+| CI content-gate (`.github/workflows/validate_content.yml`) | file present, runs `validate_content.py` + `check_manifest.py` | ✅ **PRESENT** — not run in this sandbox |
+| Editor script, runtime views, tests | (static review only) | ⚠️ **NOT RUN** — Unity unavailable |
+| Game state save/load (v3 migration) | (static review only) | ⚠️ **NOT RUN** — needs Unity Test Runner |
+| EditMode tests (84 total: 13 logic + 17 screens + 26 purchase + 13 store + **15 objectives**) | (static review only) | ⚠️ **NOT RUN** — needs Unity Test Runner |
 
 ## 2. What is NOT done / NOT verified (honest list)
 
 | Item | Status | Why |
 |---|---|---|
-| Unity compile (scripts) | ⚠️ Not compiled | No Unity editor in this sandbox |
+| Unity compile (all 37 C# files) | ⚠️ Not compiled | No Unity editor in this sandbox |
 | Game content packs actually loaded in-engine | ⚠️ Not run | Needs Unity Resources path + scene |
-| GameLogicTests run | ⚠️ Not run | Needs Unity Test Runner |
-| GameScreensTests run | ⚠️ Not run | Needs Unity Test Runner |
-| GameScene built by GameSceneBuilder | ⚠️ **NOT RUN** | Needs Unity Editor (menu item) |
+| Content loaded by ContentPackManager at boot | ⚠️ Not run | Needs Unity |
+| 84 EditMode tests run (incl. 15 objective tests: snapshot math, one-time claims, storage-capped rewards, v2→v3/v1→v3 migration, tutorial derivation, screen claims) | ⚠️ Not run | Needs Unity Test Runner |
+| GameScene built by GameSceneBuilder (nav now 9-cell, dynamic cell sizing) | ⚠️ **NOT RUN** | Needs Unity Editor |
 | Launcher scenes built by GameLauncherSceneBuilder | ⚠️ **NOT RUN** | Needs Unity Editor; **not built yet** |
 | Prefabs built by GamePrefabFactory | ⚠️ **NOT RUN** | Needs Unity Editor; **not built yet** |
-| Scenes/prefabs materialized (MainMenu/GameScene/ShopScene/ArmyScene/MapScene + 7 prefab classes) | ❌ **NOT BUILT** | No scene/prefab files exist in the repo yet — all builders are code only |
-| Shop Scene + prefabs built in-engine | ⚠️ **NOT RUN** — the builder exists, but it has NOT been executed | No Unity editor in this sandbox |
-| IAP hardening pass (build-time registration, single-flight shared connection, strict purchase validation, restore retry semantics, no-double-consume) | ⚠️ **NOT RUN** | Static review only; no Unity; no SDK compile |
-| PurchaseFlowTests / StoreSystemTests (40 EditMode tests total) | ⚠️ **NOT RUN** | No Unity Test Runner; tests require the SDK to be imported to compile |
-| Crash-safety / atomic save-journal writes | static review only | No Unity Test Runner; `File.Move` → atomic rename preferred, `File.Copy` fallback is best-effort, NOT guaranteed atomic |
-| RestorePurchasesAsync wiring (store-screen startup) | ⚠️ **NOT RUN** | No Unity Test Runner available |
-| Poolakey SDK import & bridge | ⚠️ Not imported/connected | No Unity/Android toolchain |
-| `BazaarIapManager` run-time | ⚠️ Not executed | Requires Android + real app + real key |
-| Store UI | ⚠️ Not built/rendered in-engine | Scene builder + view code only |
-| EditMode tests | ⚠️ Not run | Requires Unity Test Runner |
+| Missions/Achievements/Tutorial views wired (only placeholder shells in panels) | ⚠️ **NOT RUN** | Placeholder shells exist in the builder; full UGUI bindings remain in-engine work |
+| IAP hardening pass | ⚠️ **NOT RUN** | Static review only; no Unity; no SDK compile |
 | Real Bazaar purchase (valid/cancelled/failed) | ❌ **Not attempted** — by design, never during development | Financial transactions must not be run in dev |
 | APK build | ⚠️ Not built | No Android toolchain in sandbox |
 | RTL/Persian rendering | ⚠️ Not verified in-engine | No editor |
-| LOD/compression in-engine | ⚠️ Not verified in-engine | No editor |
+| Art: hero portraits for sengir/mina (2 of 3 heroes share the simorgh portrait) | ❌ **NOT GENERATED** | generation budget exhausted; wiring documented |
+| Art: remaining environment/interface/effects art | ❌ **PARTIAL** | 27 original PNGs ship; the planned side-art set is not complete |
+| Scenes/prefabs materialized (MainMenu/GameScene/ShopScene/ArmyScene/MapScene + prefabs) | ❌ **NOT BUILT** | No scene/prefab files exist — all builders are code only |
 
 ## 3. Planned — required before shipping (on a real device)
 

@@ -15,6 +15,8 @@ namespace SimorghDominion.Game.UI
         LevelMap,
         RewardWindow,
         Settings,
+        Missions,
+        Achievements,
         Store
     }
 
@@ -38,6 +40,9 @@ namespace SimorghDominion.Game.UI
         public SettingsScreen Settings { get; }
         public RewardWindowViewModel RewardWindow { get; }
         public MainMenuController MainMenu { get; }
+        public ObjectivesScreen Missions { get; }
+        public ObjectivesScreen Achievements { get; }
+        public TutorialController Tutorial { get; }
 
         public GameScreenHub(GameRuntime runtime)
         {
@@ -48,6 +53,9 @@ namespace SimorghDominion.Game.UI
             Settings = new SettingsScreen();
             RewardWindow = new RewardWindowViewModel();
             MainMenu = new MainMenuController();
+            Missions = new ObjectivesScreen(runtime, achievements: false);
+            Achievements = new ObjectivesScreen(runtime, achievements: true);
+            Tutorial = new TutorialController();
         }
     }
 }

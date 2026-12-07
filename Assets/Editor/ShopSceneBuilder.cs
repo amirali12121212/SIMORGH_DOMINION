@@ -328,6 +328,26 @@ namespace SimorghDominion.Editor
             }
             bgImg.raycastTarget = false;
 
+            // ---- IAP deferral notice bar ----
+            var noticeBar = Panel("NoticeBar");
+            var noticeRt = noticeBar.GetComponent<RectTransform>();
+            noticeRt.anchorMin = new Vector2(0, 1);
+            noticeRt.anchorMax = new Vector2(1, 1);
+            noticeRt.pivot = new Vector2(0.5f, 1f);
+            noticeRt.offsetMin = new Vector2(0, -92 - 52);
+            noticeRt.offsetMax = new Vector2(0, -92);
+            var noticeImg = noticeBar.AddComponent<Image>();
+            noticeImg.color = new Color(0.17f, 0.13f, 0.05f, 0.96f);
+            noticeImg.raycastTarget = true;
+            var noticeTextGo = Panel("NoticeText");
+            FullStretch(noticeTextGo.GetComponent<RectTransform>());
+            var noticeText = noticeTextGo.AddComponent<TextMeshProUGUI>();
+            noticeText.text = "خرید درون‌برنامه‌ای در به‌روزرسانی آینده فعال خواهد شد.";
+            noticeText.fontSize = 22;
+            noticeText.color = new Color(1.0f, 0.78f, 0.45f);
+            noticeText.alignment = TextAlignmentOptions.Center;
+            noticeText.raycastTarget = false;
+
             // ---- Top bar ----
             var topBar = Panel("TopBar");
             var topBarRt = topBar.GetComponent<RectTransform>();
@@ -378,8 +398,9 @@ namespace SimorghDominion.Editor
             var tabRowRt = tabRow.GetComponent<RectTransform>();
             tabRowRt.anchorMin = new Vector2(0, 1);
             tabRowRt.anchorMax = new Vector2(1, 1);
-            tabRowRt.offsetMin = new Vector2(0, -170);
-            tabRowRt.offsetMax = new Vector2(0, -102);
+            // top bar (92) + IAP notice bar (52) below it
+            tabRowRt.offsetMin = new Vector2(0, -240);
+            tabRowRt.offsetMax = new Vector2(0, -152);
             var tabRowImg = tabRow.AddComponent<Image>();
             tabRowImg.color = new Color(0.05f, 0.07f, 0.12f, 0.7f);
             tabRowImg.raycastTarget = false;
@@ -395,7 +416,7 @@ namespace SimorghDominion.Editor
             scrollRt.anchorMin = new Vector2(0, 0);
             scrollRt.anchorMax = new Vector2(1, 1);
             scrollRt.offsetMin = new Vector2(0, 0);
-            scrollRt.offsetMax = new Vector2(0, -180);
+            scrollRt.offsetMax = new Vector2(0, -248);
 
             var scrollRect = scroll.AddComponent<ScrollRect>();
             scrollRect.horizontal = false;
@@ -457,6 +478,7 @@ namespace SimorghDominion.Editor
             balanceGo.transform.SetParent(chip.transform, false);
 
             bg.transform.SetParent(canvasGo.transform, false);
+            noticeBar.transform.SetParent(canvasGo.transform, false);
             topBar.transform.SetParent(canvasGo.transform, false);
             tabRow.transform.SetParent(canvasGo.transform, false);
             scroll.transform.SetParent(canvasGo.transform, false);
@@ -464,14 +486,16 @@ namespace SimorghDominion.Editor
 
             bg.transform.SetSiblingIndex(0);
             topBar.transform.SetSiblingIndex(1);
-            tabRow.transform.SetSiblingIndex(2);
+            noticeBar.transform.SetSiblingIndex(2);
+            tabRow.transform.SetSiblingIndex(3);
             scroll.transform.SetSiblingIndex(3);
-            toastPanel.transform.SetSiblingIndex(4);
+            toastPanel.transform.SetSiblingIndex(5);
 
             canvasGo.transform.SetParent(root.transform, false);
 
             viewport.transform.SetParent(scroll.transform, false);
             content.transform.SetParent(viewport.transform, false);
+            noticeTextGo.transform.SetParent(noticeBar.transform, false);
             toastTextGo.transform.SetParent(toastPanel.transform, false);
 
             // ---- Serialized refs ----
@@ -481,6 +505,7 @@ namespace SimorghDominion.Editor
             SetRef(view, "_cardsPanel", content.transform);
             SetRef(view, "_toastText", toastText);
             SetRef(view, "_balanceLabel", balanceText);
+            SetRef(view, "_noticeLabel", noticeText);
             SetRef(view, "_toastPanel", toastPanel);
 
             EditorSceneManager.SaveScene(scene, ScenePath);

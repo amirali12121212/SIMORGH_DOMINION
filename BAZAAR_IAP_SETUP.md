@@ -1,5 +1,14 @@
 # BAZAAR IAP SETUP — SIMORGH DOMINION
 
+> ## 2026-12 deferral notice
+> **IAP is strictly deferred in this phase.** No Poolakey SDK is wired up, no
+> Bazaar integration is enabled, and no payment configuration is active.
+> The store UI displays the Persian notice
+> **«خرید درون‌برنامه‌ای در به‌روزرسانی آینده فعال خواهد شد.»**
+> The game is fully playable without paid crystals; nothing about the current
+> build makes or simulates a purchase. All IAP source code and this document
+> are preserved **unmodified** for the future phase.
+
 In-app purchases via **Cafe Bazaar Poolakey Unity SDK, v2.1.1**
 (official releases page: [cafebazaar/PoolakeyUnitySdk](https://github.com/cafebazaar/PoolakeyUnitySdk/releases/tag/2.1.1)).
 

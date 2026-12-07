@@ -1,0 +1,59 @@
+{
+  "description": "Missions — offline-tracked objectives and rewards. Reward claiming is one-time and persisted; game is offline-first.",
+  "missions": [
+    {
+      "id": "mission_first_build",
+      "kind": "buildings_built",
+      "threshold": 1,
+      "reward": { "gold": 100, "wood": 50, "stone": 30, "crystal": 0 },
+      "nameFa": "ساخت نخستین ساختمان",
+      "nameEn": "First building",
+      "description": "یک ساختمان را بسازید (قلعه در نظر گرفته است)."
+    },
+    {
+      "id": "mission_keep_upgraded",
+      "kind": "kingdom_level",
+      "threshold": 2,
+      "reward": { "gold": 150, "wood": 100, "stone": 80, "crystal": 5 },
+      "nameFa": "ارتقای قلعه",
+      "nameEn": "Keep upgraded",
+      "description": "قلعه را به سطح دوم برسانید."
+    },
+    {
+      "id": "mission_army_20",
+      "kind": "units_trained",
+      "threshold": 20,
+      "reward": { "gold": 200, "wood": 150, "stone": 100, "crystal": 10 },
+      "nameFa": "آموزش ۲۰ سرباز",
+      "nameEn": "20 soldiers trained",
+      "description": "۲۰ سرباز آموزش دهید."
+    },
+    {
+      "id": "mission_first_hero",
+      "kind": "heroes_recruited",
+      "threshold": 1,
+      "reward": { "gold": 250, "wood": 0, "stone": 0, "crystal": 20 },
+      "nameFa": "استخدام نخستین قهرمان",
+      "nameEn": "First hero",
+      "description": "یک قهرمان استخدام کنید."
+    },
+    {
+      "id": "mission_crystal_start",
+      "kind": "crystal_earned",
+      "threshold": 50,
+      "reward": { "gold": 150, "wood": 80, "stone": 0, "crystal": 25 },
+      "nameFa": "شروع کریستال",
+      "nameEn": "First crystals",
+      "description": "مجموع ۵۰ کریستال را تولید کنید."
+    },
+    {
+      "id": "mission_campaign_3",
+      "kind": "stages_won",
+      "threshold": 3,
+      "reward": { "gold": 500, "wood": 300, "stone": 200, "crystal": 40 },
+      "nameFa": "پیروزی سه مرحله",
+      "nameEn": "3 stages won",
+      "description": "سه مرحله را به‌طور کامل تکمیل کنید."
+    }
+  ]
+}
