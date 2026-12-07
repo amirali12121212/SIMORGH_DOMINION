@@ -1,7 +1,7 @@
 # TEST REPORT — SIMORGH DOMINION
 
 **Updated:** 2026-12-07  
-**Working branch:** `agent/unity-readiness-fixes`  
+**Working branch:** `agent/finalize-build-readiness`  
 **Unity target:** 6000.0.28f1  
 **Scope:** Offline gameplay phase; in-app purchases deferred.
 
@@ -9,7 +9,7 @@
 
 Latest confirmed successful static workflow run used during this report:
 
-- Run: https://github.com/amirali12121212/SIMORGH_DOMINION/actions/runs/47812636749
+- Run: https://github.com/amirali12121212/SIMORGH_DOMINION/actions/runs/47813005060
 - Job: `validate-game-content`
 - Result: **SUCCESS**
 
@@ -50,7 +50,8 @@ The 39 payment/store tests are wrapped in `SIMORGH_BAZAAR_IAP`. Do not define th
 - Enforced sequential campaign-stage unlocking in the controller itself, not just by disabling a UI button.
 - Added an offline-only shop page; billing code and billing tests are compile-gated.
 - Added Unity package/assembly definitions, Sprite import settings and Android build configuration.
-- Added RTLTMPro v4.0.0 for Persian text processing and a documented SDF-font setup path.
+- Added RTLTMPro v4.0.0 for Persian text processing.
+- Added a one-click Editor preparation pipeline that downloads the pinned OFL-licensed Vazirmatn font, creates the SDF asset, generates five scenes and seven prefabs, configures Android and validates the generated files.
 
 ## 4. Not yet executed or produced
 
