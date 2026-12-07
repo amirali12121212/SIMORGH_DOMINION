@@ -47,6 +47,7 @@ namespace SimorghDominion.Game
             Instance = this;
 
             GameState.Load();
+            AudioListener.volume = GameState.Data?.settings?.masterVolume ?? 0.8f;
 
             Runtime = new GameRuntime();
             Runtime.LoadOrReset();
