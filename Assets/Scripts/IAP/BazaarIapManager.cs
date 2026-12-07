@@ -1,3 +1,4 @@
+#if SIMORGH_BAZAAR_IAP
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -200,3 +201,5 @@ namespace SimorghDominion.IAP
         }
     }
 }
+
+#endif
