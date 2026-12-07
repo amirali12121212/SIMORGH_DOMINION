@@ -37,6 +37,7 @@ namespace SimorghDominion.Game.UI
         public LevelMapScreen LevelMap { get; }
         public SettingsScreen Settings { get; }
         public RewardWindowViewModel RewardWindow { get; }
+        public MainMenuController MainMenu { get; }
 
         public GameScreenHub(GameRuntime runtime)
         {
@@ -46,6 +47,7 @@ namespace SimorghDominion.Game.UI
             LevelMap = new LevelMapScreen(runtime);
             Settings = new SettingsScreen();
             RewardWindow = new RewardWindowViewModel();
+            MainMenu = new MainMenuController();
         }
     }
 }

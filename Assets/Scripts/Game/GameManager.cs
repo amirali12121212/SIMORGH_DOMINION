@@ -5,8 +5,9 @@ using SimorghDominion.Game.Data;
 namespace SimorghDominion.Game
 {
     /// <summary>
-    /// Root bootstrap for the game. One instance per scene (driven by
-    /// DontDestroyOnLoad so screens come and go without resetting state).
+    /// Root bootstrap for the game. One instance per GameScene scene.
+    /// PendingTargetScreen is a one-shot intent set by launcher scenes
+    /// (MainMenu / ArmyScene / MapScene) before the main scene loads.
     ///
     /// Lifecycle:
     ///   Awake  — load game state + content, apply offline catch-up
@@ -20,6 +21,9 @@ namespace SimorghDominion.Game
     {
         public static GameManager Instance { get; private set; }
 
+        /// <summary>One-shot intent from launcher scenes — consumed in Awake.</summary>
+        public static SimorghDominion.Game.UI.GameScreen? PendingTargetScreen { get; set; }
+
         /// <summary>Read-only hub of every game screen controller.</summary>
         public UI.GameScreenHub Hub { get; private set; }
 
@@ -29,6 +33,7 @@ namespace SimorghDominion.Game
         public bool IsReady { get; private set; }
 
         private double _accumulatedTickSeconds = 0.0;
+        private SimorghDominion.Game.UI.GameScreenDirector _director;
 
         private void Awake()
         {
@@ -39,7 +44,6 @@ namespace SimorghDominion.Game
                 return;
             }
             Instance = this;
-            DontDestroyOnLoad(gameObject);
 
             GameState.Load();
 
@@ -48,6 +52,17 @@ namespace SimorghDominion.Game
 
             Hub = new UI.GameScreenHub(Runtime);
             IsReady = Runtime.IsContentValid;
+            _director = GetComponent<SimorghDominion.Game.UI.GameScreenDirector>();
+
+            // Navigate to the launcher's requested screen (one-shot).
+            if (PendingTargetScreen.HasValue)
+            {
+                try { Hub.MainMenu.Show(PendingTargetScreen.Value); }
+                catch (System.Exception e) { Debug.LogWarning($"[GameManager] Pending target could not be applied: {e.Message}"); }
+                finally { PendingTargetScreen = null; }
+            }
+
+            _director?.RefreshBalance(GameState.CurrentResources());
 
             // Offline catch-up once at startup
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -81,6 +96,7 @@ namespace SimorghDominion.Game
                     GameState.Data.crystal = capped.crystal;
                     GameState.Data.lastTickUnixSeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                     GameState.Save();
+                    _director?.RefreshBalance(GameState.CurrentResources());
                 }
             }
         }

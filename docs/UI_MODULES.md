@@ -40,8 +40,28 @@ The required visual layer does the following (in views, not in these files):
 ## Navigation
 
 `MainMenuController` owns the screen enum. View panels hide/show off
-`OnScreenChanged`. The nav bar (منو / قلمرو / ارتش / قهرمانان / نقشه /
-فروشگاه / تنظیمات) wires each button to `menu.Show(GameScreen.X)`.
+`OnScreenChanged`. `GameScreenDirector` wires each nav button to
+`menu.Show(GameScreen.X)`; the store is special-cased — it transitions to the
+ShopScene. `MainMenu.unity` / `ArmyScene.unity` / `MapScene.unity` are thin
+launcher scenes that set `PendingTargetScreen` (consumed by `GameManager`) and
+load `GameScene.unity`.
+
+## Prefabs
+
+`Assets/Prefabs/` — built by `GamePrefabFactory`:
+| Prefab | Purpose |
+|---|---|
+| `Buildings/BuildingCard.prefab` | one building row (icon + name + level + production) |
+| `Units/UnitCard.prefab` | one unit row (name + count + attack) |
+| `Heroes/HeroCard.prefab` | one hero row (name + ability + level) |
+| `Resources/ResourceChip.prefab` | one resource chip (🪙  amount) |
+| `UI/ScreenButton.prefab` | generic styled button |
+| `UI/NavCell.prefab` | nav-bar cell |
+| `Effects/RewardBurst.prefab` | stage-reward overlay (title + summary) |
+
+None of these prefabs or scenes exist in the repository yet — they are
+generated when the three builder scripts run inside Unity. They are not
+hand-authored binary files.
 
 ## What this sandbox cannot do
 

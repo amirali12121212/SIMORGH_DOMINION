@@ -6,12 +6,32 @@ How the game actually runs, and how to test each piece.
 
 1. `GameManager.Awake` — loads `GameState` (versioned JSON save), `GameRuntime`
    (loads content packs, runs manifest checks), creates the `GameScreenHub`
-   (one controller per screen), applies offline catch-up production, saves.
-2. `GameManager.Update` — production ticks every `productionTickSec` seconds
-   of game time, capped by storage.
-3. On `Application.quitting` — save.
-4. Quit → fresh load next time; production catch-up is applied once more at
+   (one controller per screen + router), applies `PendingTargetScreen` navigation
+   (launcher scene intent), refreshes the balance label, applies offline catch-up
+   production, saves.
+2. `GameScreenDirector.Awake` (views) — caches panels + nav buttons by name,
+   subscribes to `MainMenuController.OnScreenChanged`, wires nav-click → panel
+   activation.
+3. `GameManager.Update` — production ticks every `productionTickSec` seconds
+   of game time, capped by storage. Balance label is refreshed each tick.
+4. On `Application.quitting` — save.
+5. Quit → fresh load next time; production catch-up is applied once more at
    startup (capped by the offline cap in `economy.json`).
+
+## Scene architecture
+
+| Scene | Builder | Role |
+|---|---|---|
+| `MainMenu.unity` | `GameLauncherSceneBuilder` | Entry scene — logo + "شروع بازی" → loads GameScene |
+| `GameScene.unity` | `GameSceneBuilder` | Main scene — all panels as software screens |
+| `ShopScene.unity` | `ShopSceneBuilder` | Store — unchanged |
+| `ArmyScene.unity` | `GameLauncherSceneBuilder` | Launcher → GameScene, navigates to Army |
+| `MapScene.unity` | `GameLauncherSceneBuilder` | Launcher → GameScene, navigates to LevelMap |
+
+Navigation flows through `MainMenuController` (enum + event) and
+`GameScreenDirector` (panels + nav buttons). The store is the one exception:
+it is its own scene; the director transitions via `SceneManager.LoadScene`.
+
 
 The `GameManager` owns **only** the clock and save; all logic lives in pure
 C# so it can be tested without running Unity.

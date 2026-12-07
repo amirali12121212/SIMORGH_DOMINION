@@ -36,7 +36,10 @@ that is marked ⚠️ is *not yet verified*.
 | Game content packs actually loaded in-engine | ⚠️ Not run | Needs Unity Resources path + scene |
 | GameLogicTests run | ⚠️ Not run | Needs Unity Test Runner |
 | GameScreensTests run | ⚠️ Not run | Needs Unity Test Runner |
-| GameScene built by GameSceneBuilder | ⚠️ Not run | Needs Unity Editor (menu item) |
+| GameScene built by GameSceneBuilder | ⚠️ **NOT RUN** | Needs Unity Editor (menu item) |
+| Launcher scenes built by GameLauncherSceneBuilder | ⚠️ **NOT RUN** | Needs Unity Editor; **not built yet** |
+| Prefabs built by GamePrefabFactory | ⚠️ **NOT RUN** | Needs Unity Editor; **not built yet** |
+| Scenes/prefabs materialized (MainMenu/GameScene/ShopScene/ArmyScene/MapScene + 7 prefab classes) | ❌ **NOT BUILT** | No scene/prefab files exist in the repo yet — all builders are code only |
 | Shop Scene + prefabs built in-engine | ⚠️ **NOT RUN** — the builder exists, but it has NOT been executed | No Unity editor in this sandbox |
 | Poolakey SDK import & bridge | ⚠️ Not imported/connected | No Unity/Android toolchain |
 | `BazaarIapManager` run-time | ⚠️ Not executed | Requires Android + real app + real key |

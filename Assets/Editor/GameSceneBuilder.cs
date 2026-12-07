@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
@@ -10,28 +11,53 @@ using TMPro;
 namespace SimorghDominion.Editor
 {
     /// <summary>
-    /// Builds the RTL main Game Scene skeleton from code.
+    /// Builds the RTL main Game Scene from code.
     /// Run INSIDE Unity via:  Simorgh Dominion ▸ Build Game Scene
     ///
-    /// This is a SKELETON — real screen views (Kingdom, Army, Heroes, Level Map,
-    /// Reward Window, Settings) are to be wired in-engine against the pure C#
-    /// screen logic. Not verified in this sandbox.
+    /// Wires:
+    ///   GameRoot → GameManager (Awake/Update)
+    ///   GameCanvas → GameScreenDirector (panel/nav wiring)
+    ///     ├── Background
+    ///     ├── TopBar (Title + Balance)
+    ///     ├── NavBar (RTL: منو | قلمرو | ارتش | قهرمانان | نقشه | فروشگاه | تنظیمات)
+    ///     └── Screen_MainMenu / Screen_Kingdom / Screen_Army / Screen_Heroes /
+    ///         Screen_LevelMap / Screen_Reward / Screen_Settings  (placeholders only)
+    ///
+    /// Runs inside Unity — not verified in the sandbox.
     /// </summary>
     public static class GameSceneBuilder
     {
         const string ScenesFolder = "Assets/Scenes";
         const string ScenePath = ScenesFolder + "/GameScene.unity";
+        const string BackgroundPath = "Assets/Art/Environment/env_kingdom_bg.png";
+
+        public static readonly string[] Screens = new[]
+        {
+            "Screen_MainMenu",
+            "Screen_Kingdom",
+            "Screen_Army",
+            "Screen_Heroes",
+            "Screen_LevelMap",
+            "Screen_Reward",
+            "Screen_Settings"
+        };
+
+        public static readonly string[] NavLabels = new[]
+        {
+            "منو", "قلمرو", "ارتش", "قهرمانان", "نقشه", "فروشگاه", "تنظیمات"
+        };
 
         [MenuItem("Simorgh Dominion/Build Game Scene")]
         public static void Build()
         {
             EnsureFolders();
 
+            // Always build fresh so re-runs never duplicate scene content.
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             // ---- Root ----
             var root = new GameObject("GameRoot");
-            var gameManager = root.AddComponent<SimorghDominion.Game.GameManager>();
+            var manager = root.AddComponent<SimorghDominion.Game.GameManager>();
 
             // ---- Canvas (RTL, 1080x1920 portrait) ----
             var canvasGo = new GameObject("GameCanvas");
@@ -43,12 +69,14 @@ namespace SimorghDominion.Editor
             scaler.referenceResolution = new Vector2(1080, 1920);
             scaler.matchWidthOrHeight = 0.5f;
             canvasGo.AddComponent<GraphicRaycaster>();
+            canvasGo.transform.SetParent(root.transform, false);
 
             // ---- Background ----
             var bg = Panel("Background");
+            bg.transform.SetParent(canvasGo.transform, false);
             FullStretch(bg.GetComponent<RectTransform>());
             var bgImg = bg.AddComponent<Image>();
-            var bgSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Environment/env_kingdom_bg.png");
+            var bgSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BackgroundPath);
             if (bgSprite != null)
             {
                 bgImg.sprite = bgSprite;
@@ -61,18 +89,20 @@ namespace SimorghDominion.Editor
             }
             bgImg.raycastTarget = false;
 
-            // ---- Top bar ----
+            // ---- TopBar (Title + Balance) ----
             var topBar = Panel("TopBar");
-            var topBarRt = topBar.GetComponent<RectTransform>();
-            topBarRt.anchorMin = new Vector2(0, 1);
-            topBarRt.anchorMax = new Vector2(1, 1);
-            topBarRt.offsetMin = new Vector2(0, -150);
-            topBarRt.offsetMax = new Vector2(0, 0);
-            var topBarImg = topBar.AddComponent<Image>();
-            topBarImg.color = new Color(0.06f, 0.09f, 0.16f, 0.92f);
-            topBarImg.raycastTarget = false;
+            topBar.transform.SetParent(canvasGo.transform, false);
+            var topRt = topBar.GetComponent<RectTransform>();
+            topRt.anchorMin = new Vector2(0, 1);
+            topRt.anchorMax = new Vector2(1, 1);
+            topRt.offsetMin = new Vector2(0, -150);
+            topRt.offsetMax = new Vector2(0, 0);
+            var topImg = topBar.AddComponent<Image>();
+            topImg.color = new Color(0.06f, 0.09f, 0.16f, 0.92f);
+            topImg.raycastTarget = false;
 
             var title = Panel("Title");
+            title.transform.SetParent(topBar.transform, false);
             var titleRt = title.GetComponent<RectTransform>();
             titleRt.anchorMin = new Vector2(1, 0.5f);
             titleRt.anchorMax = new Vector2(1, 0.5f);
@@ -86,22 +116,24 @@ namespace SimorghDominion.Editor
             titleText.alignment = TextAlignmentOptions.CenterRight;
             titleText.raycastTarget = false;
 
-            var balanceGo = Panel("Balance");
-            var balanceRt = balanceGo.GetComponent<RectTransform>();
+            var balance = Panel("Balance");
+            balance.transform.SetParent(topBar.transform, false);
+            var balanceRt = balance.GetComponent<RectTransform>();
             balanceRt.anchorMin = new Vector2(0, 0.5f);
             balanceRt.anchorMax = new Vector2(0, 0.5f);
             balanceRt.pivot = new Vector2(0, 0.5f);
             balanceRt.offsetMin = new Vector2(30, -26);
-            balanceRt.offsetMax = new Vector2(280, 26);
-            var balanceText = balanceGo.AddComponent<TextMeshProUGUI>();
-            balanceText.text = "طلا ◉   چوب ◉";
-            balanceText.fontSize = 24;
+            balanceRt.offsetMax = new Vector2(430, 26);
+            var balanceText = balance.AddComponent<TextMeshProUGUI>();
+            balanceText.text = "طلا ◉  چوب ◉";
+            balanceText.fontSize = 22;
             balanceText.color = new Color(0.62f, 0.95f, 0.62f);
             balanceText.alignment = TextAlignmentOptions.Center;
             balanceText.raycastTarget = false;
 
-            // ---- Bottom nav (RTL) ----
+            // ---- NavBar (RTL, 7 cells) ----
             var nav = Panel("NavBar");
+            nav.transform.SetParent(canvasGo.transform, false);
             var navRt = nav.GetComponent<RectTransform>();
             navRt.anchorMin = new Vector2(0, 0);
             navRt.anchorMax = new Vector2(1, 0);
@@ -110,65 +142,82 @@ namespace SimorghDominion.Editor
             var navImg = nav.AddComponent<Image>();
             navImg.color = new Color(0.06f, 0.09f, 0.15f, 0.98f);
             navImg.raycastTarget = true;
-            var navGrid = nav.AddComponent<UnityEngine.UI.GridLayoutGroup>();
-            navGrid.constraint = UnityEngine.UI.GridLayoutGroup.Constraint.FixedColumnCount;
-            navGrid.constraintCount = 7;
+
+            var navGrid = nav.AddComponent<GridLayoutGroup>();
+            navGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            navGrid.constraintCount = NavLabels.Length;
             navGrid.spacing = new Vector2(4, 4);
-            navGrid.cellSize = new Vector2(150, 130);
+            navGrid.cellSize = new Vector2(140, 130);
             navGrid.padding = new RectOffset(6, 6, 6, 6);
             navGrid.childAlignment = TextAnchor.MiddleCenter;
 
-            var navLabels = new[] { "منو", "قلمرو", "ارتش", "قهرمانان", "نقشه", "فروشگاه", "تنظیمات" };
-            for (int i = 0; i < navLabels.Length; i++)
+            var navButtons = new List<GameObject>();
+            for (int i = 0; i < NavLabels.Length; i++)
             {
                 var btn = Panel($"NavButton_{i}");
                 btn.transform.SetParent(nav.transform, false);
                 var btnImg = btn.AddComponent<Image>();
                 btnImg.color = new Color(0.14f, 0.18f, 0.28f, 1f);
                 btnImg.raycastTarget = true;
-                var btn = btn.AddComponent<Button>();
-                btn.targetGraphic = btnImg;
-                var label = Panel("Label");
-                label.transform.SetParent(btn.transform, false);
-                FullStretch(label.GetComponent<RectTransform>());
-                var labelText = label.AddComponent<TextMeshProUGUI>();
-                labelText.text = navLabels[i];
-                labelText.fontSize = 22;
+
+                var button = btn.AddComponent<Button>();
+                button.targetGraphic = btnImg;
+
+                var labelGo = Panel("Label");
+                labelGo.transform.SetParent(btn.transform, false);
+                FullStretch(labelGo.GetComponent<RectTransform>());
+                var labelText = labelGo.AddComponent<TextMeshProUGUI>();
+                labelText.text = NavLabels[i];
+                labelText.fontSize = 18;
                 labelText.color = new Color(0.9f, 0.88f, 0.82f);
                 labelText.alignment = TextAlignmentOptions.Center;
                 labelText.raycastTarget = false;
+                navButtons.Add(btn);
             }
 
-            // ---- Placeholder screen panels ----
-            var screenNames = new[] { "Screen_MainMenu", "Screen_Kingdom", "Screen_Army", "Screen_Heroes", "Screen_LevelMap", "Screen_Reward", "Screen_Settings" };
-            foreach (var name in screenNames)
+            // ---- Screens (placeholders inside the matching panels) ----
+            var screenRoot = Panel("ScreenRoot");
+            screenRoot.transform.SetParent(canvasGo.transform, false);
+            var screenRootRt = screenRoot.GetComponent<RectTransform>();
+            screenRootRt.anchorMin = new Vector2(0, 0);
+            screenRootRt.anchorMax = new Vector2(1, 1);
+            screenRootRt.offsetMin = new Vector2(0, 150);
+            screenRootRt.offsetMax = new Vector2(0, -150);
+            screenRoot.AddComponent<Image>().color = new Color(0.04f, 0.06f, 0.11f, 0.95f);
+
+            foreach (var name in Screens)
             {
                 var screen = Panel(name);
-                screen.transform.SetParent(canvasGo.transform, false);
+                screen.transform.SetParent(screenRoot.transform, false);
                 var rt = screen.GetComponent<RectTransform>();
-                rt.anchorMin = new Vector2(0, 0);
-                rt.anchorMax = new Vector2(1, 1);
-                rt.offsetMin = new Vector2(0, 150);
-                rt.offsetMax = new Vector2(0, -150);
+                rt.anchorMin = Vector2.zero;
+                rt.anchorMax = Vector2.one;
+                rt.offsetMin = Vector2.zero;
+                rt.offsetMax = Vector2.zero;
                 var img = screen.AddComponent<Image>();
-                img.color = new Color(0.05f, 0.08f, 0.14f, 0.96f);
+                img.color = new Color(0.05f, 0.08f, 0.14f, 1f);
                 img.raycastTarget = true;
+
                 var lbl = Panel("Placeholder");
                 lbl.transform.SetParent(screen.transform, false);
                 FullStretch(lbl.GetComponent<RectTransform>());
                 var text = lbl.AddComponent<TextMeshProUGUI>();
                 text.text = name.Replace("Screen_", "");
-                text.fontSize = 48;
-                text.color = new Color(0.6f, 0.62f, 0.72f);
+                text.fontSize = 40;
+                text.color = new Color(0.62f, 0.65f, 0.78f);
                 text.alignment = TextAlignmentOptions.Center;
                 text.raycastTarget = false;
 
+                // Only the main menu is visible on scene entry.
                 if (!name.Contains("MainMenu"))
                     screen.SetActive(false);
             }
 
-            // ---- Parent back into scene root ----
-            canvasGo.transform.SetParent(root.transform, false);
+            // ---- GameScreenDirector (view-wiring) ----
+            var director = root.AddComponent<SimorghDominion.Game.UI.GameScreenDirector>();
+            SetProperty(director, "_balanceLabel", balanceText);
+            SetProperty(director, "_screenRoot", screenRoot.transform);
+            SetProperty(director, "_navRoot", nav.transform);
 
             // ---- Save scene ----
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -177,22 +226,34 @@ namespace SimorghDominion.Editor
 
             EditorUtility.DisplayDialog(
                 "Game Scene built",
-                "GameScene.unity was built with a GameManager root, RTL Canvas, top bar, nav bar and placeholder screens.\n\n" +
-                "Real screen wiring (views + hub + nav buttons) is done in-engine.\n" +
+                "GameScene.unity was built with GameManager + GameScreenDirector + RTL panels + nav bar.\n\n" +
+                "Screens are functional shells (placeholder labels); wiring views (buildings/army/heroes) is done in-engine.\n\n" +
                 "Not run in this sandbox. Open the scene and press Play.",
                 "OK");
         }
 
         // ---------------- Helpers ----------------
 
+        private static void SetProperty(UnityEngine.Object target, string property, UnityEngine.Object value)
+        {
+            if (target == null) return;
+            var so = new UnityEditor.SerializedObject(target);
+            var prop = so.FindProperty(property);
+            if (prop == null)
+            {
+                Debug.LogWarning($"[GameSceneBuilder] Missing property '{property}' on {target.GetType().Name}");
+                return;
+            }
+            prop.objectReferenceValue = value;
+            so.ApplyModifiedProperties();
+        }
+
         private static void EnsureFolders()
         {
-            if (!AssetDatabase.IsValidFolder("Assets/Scenes"))
+            if (!AssetDatabase.IsValidFolder(ScenesFolder))
                 AssetDatabase.CreateFolder("Assets", "Scenes");
             if (!AssetDatabase.IsValidFolder("Assets/Prefabs"))
                 AssetDatabase.CreateFolder("Assets", "Prefabs");
-            if (!AssetDatabase.IsValidFolder("Assets/Prefabs/Game"))
-                AssetDatabase.CreateFolder("Assets/Prefabs", "Game");
         }
 
         private static GameObject Panel(string name)

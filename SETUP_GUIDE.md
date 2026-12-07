@@ -88,9 +88,36 @@ These run in GitHub Actions on every push (see `.github/workflows/`).
 
 ## 8. Build scenes & prefabs
 
+> ⚠️ **Everything in this section runs inside Unity.** None of these have been run in the sandbox that produced this repository. Screenshots/verification are NOT provided.
+
+### Order of operations — multi-scene architecture
+
+The project now ships five scenes, built by three editor scripts:
+
+1. `Simorgh Dominion ▸ Build Game Prefabs` — builds the 7 shared prefabs under
+   `Assets/Prefabs/` (Buildings/Units/Heroes/Resources/UI/Effects).
+2. `Simorgh Dominion ▸ Build Game Scene` — builds `Assets/Scenes/GameScene.unity`:
+   GameRoot + GameManager + GameScreenDirector + RTL Canvas + TopBar + NavBar + 7 placeholder screens.
+3. `Simorgh Dominion ▸ Build Launcher Scenes` — builds `MainMenu.unity`, `ArmyScene.unity`,
+   `MapScene.unity`. Each is a thin launcher wired with `SceneBootstrapper`; launching
+   GameScene navigates to the requested screen (MainMenu/Army/LevelMap).
+4. `Simorgh Dominion ▸ Build Shop Scene & Prefabs` — builds `Assets/Scenes/ShopScene.unity`
+   + ProductCard/CategoryTab prefabs (unchanged).
+
+After building, add the scenes to `File ▸ Build Settings ▸ Scenes` in this order:
+`MainMenu.unity` → `GameScene.unity` → `ShopScene.unity` → `ArmyScene.unity` → `MapScene.unity`,
+with `MainMenu.unity` as the first (entry) scene.
+
+### Honest status of every scene/prefab in this repository
+
+**NONE of these scenes/prefabs exist yet.** They materialize only when the builder runs inside Unity.
+All components (GameManager, GameScreenDirector, SceneBootstrapper) are written and
+brace-balanced, but nothing has been compiled, imported, or played.
+
+
 > ⚠️ **Both builders run inside Unity.** They have NOT been run in this session.
 
-### Game scene (main)
+### Game scene (main) — details
 `Simorgh Dominion ▸ Build Game Scene` builds `Assets/Scenes/GameScene.unity`
 with:
 - `GameRoot` + `GameManager` (bootstrap: load state, content packs, apply offline catch-up, tick production)
