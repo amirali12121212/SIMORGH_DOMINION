@@ -26,21 +26,15 @@ Read `RELEASE_GATE.md` and `TEST_REPORT.md` before using this as a release candi
 | Scene, prefab and art import builders | `Assets/Editor/` |
 | Android build settings helper | `Assets/Editor/AndroidBuildConfigurator.cs` |
 
-## Open and generate the project in Unity
+## Open and prepare the project in Unity
 
-1. Open this repository with Unity **6000.0.28f1**.
-2. Let Package Manager resolve the checked-in `Packages/manifest.json`. It pins TextMeshPro 3.0.6, uGUI 2.0.0, Unity Test Framework 1.4.5 and RTLTMPro 4.0.0.
-3. Create the Persian SDF font asset using the instructions in `Assets/Fonts/README.md`. The expected asset path is `Assets/Fonts/PersianFallback SDF.asset`.
-4. Run these Unity menu commands in order:
-   - `Simorgh Dominion ▸ Build Game Prefabs`
-   - `Simorgh Dominion ▸ Build Game Scene`
-   - `Simorgh Dominion ▸ Build Launcher Scenes`
-   - `Simorgh Dominion ▸ Build Shop Scene (Purchases Deferred)`
-   - `Simorgh Dominion ▸ Configure Android Build (IAP Deferred)`
-5. Set a unique Android Application Identifier in Player Settings.
-6. Compile the project, run the EditMode suite, open the generated scenes in Play Mode, then create and test a debug APK on a real Android device.
+1. Open this repository with Unity **6000.0.28f1** and allow Package Manager to resolve `Packages/manifest.json`.
+2. Run **Simorgh Dominion ▸ Prepare Complete Project (Before APK Build)**. This one command downloads the pinned Vazirmatn v33.003 font and its SIL OFL license (editor-time only), creates the Persian TMP SDF asset, generates all seven shared prefabs and five scenes, and configures the Android build scene order and player settings.
+3. Run **Simorgh Dominion ▸ Validate Prepared Project**. Fix any errors shown in the Unity Console before proceeding.
+4. Compile the project, run the default 50 non-IAP EditMode tests, open the generated scenes in Play Mode and verify Persian rendering, input and save/load behaviour.
+5. Switch the active build target to Android and create a debug APK. Install it on a real device and perform the release checks in `RELEASE_GATE.md`.
 
-The game scene builder attaches the runtime view adapter, imports artwork as compressed sprites and creates the gameplay panels from the existing controller view models. Builder source is not proof that Unity successfully generated or compiled the scenes.
+The font download happens only in the Unity Editor. The game has no runtime network dependency. If the editor cannot reach GitHub, use the official Vazirmatn TTF and OFL license files at the paths listed in `Assets/Fonts/README.md`. The batch-mode entry point is `SimorghDominion.Editor.SimorghProjectPreparation.PrepareForAndroidBuildBatchmode`.
 
 ## Static validation (does not need Unity)
 
@@ -58,7 +52,7 @@ GitHub Actions runs the static checks on pushes and pull requests. These checks 
 
 ## Known remaining work
 
-- Execute the scene and prefab builders in Unity; commit the generated `.unity`, `.prefab` and Unity-generated `.meta` files after inspection.
+- Run the new one-click Unity preparation command; it generates the `.unity`, `.prefab`, `.asset` and Unity `.meta` files locally.
 - Compile all runtime and editor assemblies and run the 50 default non-IAP EditMode tests with Unity Test Runner. The 39 billing/store tests are intentionally gated for the later payment phase.
 - Test first install, saves, offline catch-up, navigation, building, army capacity, hero slots, battles and one-time rewards.
 - Verify RTL glyph shaping, font coverage, Persian/Latin mixed strings, screen scaling and touch input in Unity and on a real Android device.
