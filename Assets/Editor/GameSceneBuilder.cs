@@ -31,6 +31,7 @@ namespace SimorghDominion.Editor
         const string ScenesFolder = "Assets/Scenes";
         const string ScenePath = ScenesFolder + "/GameScene.unity";
         const string BackgroundPath = "Assets/Art/Environment/env_kingdom_bg.png";
+        const string PersianFontPath = "Assets/Fonts/PersianFallback SDF.asset";
 
         public static readonly string[] Screens = new[]
         {
@@ -117,6 +118,8 @@ namespace SimorghDominion.Editor
             titleRt.offsetMin = new Vector2(-400, -28);
             titleRt.offsetMax = new Vector2(-30, 28);
             var titleText = title.AddComponent<TextMeshProUGUI>();
+            var persianFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(PersianFontPath);
+            if (persianFont != null) titleText.font = persianFont;
             titleText.text = "فرمانروایان سیمرغ";
             titleText.fontSize = 40;
             titleText.color = new Color(0.95f, 0.88f, 0.65f);
@@ -132,6 +135,7 @@ namespace SimorghDominion.Editor
             balanceRt.offsetMin = new Vector2(30, -26);
             balanceRt.offsetMax = new Vector2(430, 26);
             var balanceText = balance.AddComponent<TextMeshProUGUI>();
+            if (persianFont != null) balanceText.font = persianFont;
             balanceText.text = "طلا ◉  چوب ◉";
             balanceText.fontSize = 22;
             balanceText.color = new Color(0.62f, 0.95f, 0.62f);
@@ -178,6 +182,7 @@ namespace SimorghDominion.Editor
                 labelGo.transform.SetParent(btn.transform, false);
                 FullStretch(labelGo.GetComponent<RectTransform>());
                 var labelText = labelGo.AddComponent<TextMeshProUGUI>();
+                if (persianFont != null) labelText.font = persianFont;
                 labelText.text = NavLabels[i];
                 labelText.fontSize = 18;
                 labelText.color = new Color(0.9f, 0.88f, 0.82f);
@@ -233,6 +238,10 @@ namespace SimorghDominion.Editor
             // Runtime-built panels bind the existing pure gameplay controllers.
             var runtimeView = root.AddComponent<SimorghDominion.Game.UI.GameSceneRuntimeView>();
             AssignArtSprites(runtimeView);
+            if (persianFont != null)
+                SetProperty(runtimeView, "_persianFont", persianFont);
+            else
+                Debug.LogWarning("[GameSceneBuilder] No Persian TMP font asset found at " + PersianFontPath + ". Add a licensed RTL font asset before release.");
 
             // ---- Save scene ----
             EditorSceneManager.SaveScene(scene, ScenePath);
