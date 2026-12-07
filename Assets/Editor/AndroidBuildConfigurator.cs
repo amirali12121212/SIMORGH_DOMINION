@@ -23,15 +23,22 @@ namespace SimorghDominion.Editor
         [MenuItem("Simorgh Dominion/Configure Android Build (IAP Deferred)")]
         public static void Configure()
         {
+            ConfigureInternal(true);
+        }
+
+        public static void ConfigureInternal(bool showDialog)
+        {
             foreach (var scenePath in ScenePaths)
             {
                 if (!File.Exists(scenePath))
                 {
-                    EditorUtility.DisplayDialog(
-                        "Scenes are missing",
-                        "Generate all game scenes before configuring the Android build. Missing: " + scenePath,
-                        "OK");
-                    return;
+                    var message = "Generate all game scenes before configuring the Android build. Missing: " + scenePath;
+                    if (showDialog)
+                    {
+                        EditorUtility.DisplayDialog("Scenes are missing", message, "OK");
+                        return;
+                    }
+                    throw new FileNotFoundException(message, scenePath);
                 }
             }
 
@@ -41,6 +48,13 @@ namespace SimorghDominion.Editor
             EditorBuildSettings.scenes = buildScenes;
 
             PlayerSettings.productName = "فرمانروایان سیمرغ";
+            PlayerSettings.bundleVersion = "1.0.0";
+            if (PlayerSettings.Android.bundleVersionCode < 1)
+                PlayerSettings.Android.bundleVersionCode = 1;
+
+            var currentIdentifier = PlayerSettings.GetApplicationIdentifier(BuildTargetGroup.Android);
+            if (string.IsNullOrWhiteSpace(currentIdentifier) || currentIdentifier.StartsWith("com.example"))
+                PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.amirali12121212.simorghdominion");
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel35;
@@ -50,13 +64,14 @@ namespace SimorghDominion.Editor
 
             var applicationId = PlayerSettings.GetApplicationIdentifier(BuildTargetGroup.Android);
             if (string.IsNullOrWhiteSpace(applicationId) || applicationId.StartsWith("com.example"))
-                Debug.LogWarning("[Simorgh Dominion] Set a unique Android Application Identifier in Player Settings before building the APK.");
+                throw new System.InvalidOperationException("[Simorgh Dominion] Android Application Identifier is missing or still a sample value.");
 
             AssetDatabase.SaveAssets();
-            EditorUtility.DisplayDialog(
-                "Android build configured",
-                "The five scenes are registered in build order and Android is configured for ARM64 / IL2CPP. Set a unique Application Identifier, select Android as the active platform, then build a debug APK. No APK was created by this command.",
-                "OK");
+            if (showDialog)
+                EditorUtility.DisplayDialog(
+                    "Android build configured",
+                    "Five scenes registered. Android is configured for ARM64 / IL2CPP. The project is prepared; this command does not create an APK.",
+                    "OK");
         }
     }
 }
