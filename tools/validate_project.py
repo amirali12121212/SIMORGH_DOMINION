@@ -132,7 +132,7 @@ def main() -> int:
     # The one-click preparation pipeline must generate all project assets before Android configuration.
     font_builder = read_text("Assets/Editor/PersianFontAssetBuilder.cs")
     check("v33.003" in font_builder and "Vazirmatn-Regular.ttf" in font_builder, "Persian font source must be pinned to the Vazirmatn release")
-    check("SIL OPEN FONT LICENSE" in font_builder and "Assets/StreamingAssets/Vazirmatn-OFL.txt" in font_builder, "Vazirmatn license must be verified and packaged")
+    check("SIL OPEN FONT LICENSE" in font_builder and '"Assets/StreamingAssets"' in font_builder and '"/Vazirmatn-OFL.txt"' in font_builder, "Vazirmatn license must be verified and packaged")
     check("TMP_FontAsset.CreateFontAsset" in font_builder and "TryAddCharacters" in font_builder, "Persian TMP SDF font generation is not wired")
 
     preparation = read_text("Assets/Editor/SimorghProjectPreparation.cs")
