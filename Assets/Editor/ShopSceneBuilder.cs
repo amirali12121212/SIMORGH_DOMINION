@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using TMPro;
 
 namespace SimorghDominion.Editor
@@ -294,6 +295,11 @@ namespace SimorghDominion.Editor
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             var root = new GameObject("ShopManager");
+
+            var eventSystemGo = new GameObject("EventSystem");
+            eventSystemGo.AddComponent<EventSystem>();
+            eventSystemGo.AddComponent<StandaloneInputModule>();
+
             var bazaar = root.AddComponent<SimorghDominion.IAP.BazaarIapManager>();
             var executor = root.AddComponent<SimorghDominion.IAP.PurchaseExecutor>();
             var controller = root.AddComponent<SimorghDominion.Store.StoreController>();
