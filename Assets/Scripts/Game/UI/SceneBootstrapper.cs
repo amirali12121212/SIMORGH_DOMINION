@@ -13,8 +13,13 @@ namespace SimorghDominion.Game.UI
         [SerializeField] private GameScreen _targetScreen = GameScreen.MainMenu;
         [SerializeField] private string _targetScene = "GameScene";
 
-        private void Start()
+        private bool _isLoading;
+
+        /// <summary>Called by the launcher's visible start button.</summary>
+        public void Begin()
         {
+            if (_isLoading) return;
+            _isLoading = true;
             SimorghDominion.Game.GameManager.PendingTargetScreen = _targetScreen;
             SceneManager.LoadScene(_targetScene, LoadSceneMode.Single);
         }
