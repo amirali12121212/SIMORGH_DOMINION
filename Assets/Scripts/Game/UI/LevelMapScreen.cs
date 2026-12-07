@@ -44,6 +44,18 @@ namespace SimorghDominion.Game.UI
             return _runtime?.Stages?.stages?.FirstOrDefault(s => s.id == id);
         }
 
+        /// <summary>The first campaign stage is open; later stages require their immediate predecessor.</summary>
+        public bool IsUnlocked(string stageId)
+        {
+            var stages = _runtime?.Stages?.stages;
+            if (stages == null || stages.Count == 0) return false;
+
+            int index = stages.FindIndex(s => s != null && s.id == stageId);
+            if (index < 0) return false;
+            if (index == 0) return true;
+            return GameState.StageCompleted(stages[index - 1].id);
+        }
+
         public IReadOnlyList<StageSnapshot> Snapshot()
         {
             if (_runtime == null || _runtime.Stages == null) return new List<StageSnapshot>();
@@ -61,6 +73,7 @@ namespace SimorghDominion.Game.UI
         {
             var stage = GetDefinition(stageId);
             if (stage == null) return StageOutcomeResult.WrongStage;
+            if (!IsUnlocked(stageId)) return StageOutcomeResult.Locked;
             if (GameState.StageCompleted(stageId)) return StageOutcomeResult.AlreadyCompleted;
 
             var outcome = battle.ResolveStage(stage);
@@ -109,6 +122,8 @@ namespace SimorghDominion.Game.UI
         /// <summary>The stage was already completed — rewards were NOT granted again.</summary>
         AlreadyCompleted,
         /// <summary>The stage id doesn't exist in the content pack.</summary>
-        WrongStage
+        WrongStage,
+        /// <summary>The previous campaign stage has not been completed.</summary>
+        Locked
     }
 }
