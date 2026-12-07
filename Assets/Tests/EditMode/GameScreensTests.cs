@@ -498,9 +498,9 @@ namespace SimorghDominion.Tests
                         maxLevel = 3,
                         levels = new List<BuildingLevel>
                         {
-                            new BuildingLevel { level = 1, cost = new ResourceAmount { wood = 150, stone = 100 }, health = 500 },
-                            new BuildingLevel { level = 2, cost = new ResourceAmount { wood = 450, stone = 300 }, health = 800 },
-                            new BuildingLevel { level = 3, cost = new ResourceAmount { wood = 1100, stone = 800 }, health = 1300 }
+                            new BuildingLevel { level = 1, cost = new ResourceAmount { wood = 150, stone = 100 }, health = 500, armySlots = 6 },
+                            new BuildingLevel { level = 2, cost = new ResourceAmount { wood = 450, stone = 300 }, health = 800, armySlots = 12 },
+                            new BuildingLevel { level = 3, cost = new ResourceAmount { wood = 1100, stone = 800 }, health = 1300, armySlots = 24 }
                         }
                     },
                     new BuildingDefinition
@@ -513,8 +513,8 @@ namespace SimorghDominion.Tests
                         maxLevel = 2,
                         levels = new List<BuildingLevel>
                         {
-                            new BuildingLevel { level = 1, cost = new ResourceAmount { gold = 200, stone = 150, wood = 100 }, health = 600 },
-                            new BuildingLevel { level = 2, cost = new ResourceAmount { gold = 700, stone = 500, wood = 400, crystal = 50 }, health = 1100 }
+                            new BuildingLevel { level = 1, cost = new ResourceAmount { gold = 200, stone = 150, wood = 100 }, health = 600, heroSlots = 1 },
+                            new BuildingLevel { level = 2, cost = new ResourceAmount { gold = 700, stone = 500, wood = 400, crystal = 50 }, health = 1100, heroSlots = 3 }
                         }
                     },
                     new BuildingDefinition
