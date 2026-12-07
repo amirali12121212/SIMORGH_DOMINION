@@ -18,6 +18,7 @@ namespace SimorghDominion.Editor
         private const string SceneFolder = "Assets/Scenes";
         private const string ScenePath = SceneFolder + "/ShopScene.unity";
         private const string BackgroundPath = "Assets/Art/Environment/env_kingdom_bg.png";
+        private const string PersianFontPath = "Assets/Fonts/PersianFallback SDF.asset";
 
         [MenuItem("Simorgh Dominion/Build Shop Scene (Purchases Deferred)")]
         public static void Build()
@@ -66,7 +67,9 @@ namespace SimorghDominion.Editor
 
             var title = Panel("Title", canvasGo.transform);
             Place(title.GetComponent<RectTransform>(), new Vector2(0.08f, 0.67f), new Vector2(0.92f, 0.78f));
+            var persianFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(PersianFontPath);
             var titleText = title.AddComponent<TextMeshProUGUI>();
+            if (persianFont != null) titleText.font = persianFont;
             titleText.text = "فروشگاه";
             titleText.fontSize = 58;
             titleText.color = new Color(0.97f, 0.88f, 0.63f);
@@ -82,6 +85,7 @@ namespace SimorghDominion.Editor
             var noticeTextGo = Panel("NoticeText", notice.transform);
             Stretch(noticeTextGo.GetComponent<RectTransform>());
             var noticeText = noticeTextGo.AddComponent<TextMeshProUGUI>();
+            if (persianFont != null) noticeText.font = persianFont;
             noticeText.text = "خرید درون‌برنامه‌ای در به‌روزرسانی آینده فعال خواهد شد.\n\nبازی در حال حاضر بدون خرید درون‌برنامه‌ای قابل تجربه است.";
             noticeText.fontSize = 32;
             noticeText.color = new Color(0.96f, 0.91f, 0.80f);
@@ -100,6 +104,7 @@ namespace SimorghDominion.Editor
             var backLabelGo = Panel("Label", back.transform);
             Stretch(backLabelGo.GetComponent<RectTransform>());
             var backLabel = backLabelGo.AddComponent<TextMeshProUGUI>();
+            if (persianFont != null) backLabel.font = persianFont;
             backLabel.text = "بازگشت به قلمرو";
             backLabel.fontSize = 32;
             backLabel.color = Color.white;
