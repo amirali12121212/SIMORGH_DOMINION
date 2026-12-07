@@ -201,7 +201,7 @@ namespace SimorghDominion.Game.UI
             for (int i = 0; i < stages.Count; i++)
             {
                 var vm = stages[i];
-                bool unlocked = i == 0 || stages[i - 1].Completed;
+                bool unlocked = _manager.Hub.LevelMap.IsUnlocked(vm.Id);
                 string status = vm.Completed ? "تکمیل شده" : unlocked ? "آماده نبرد" : "قفل است؛ ابتدا مرحله قبل را تکمیل کنید";
                 string details = $"{vm.NameEn}  •  دشواری {vm.Difficulty}\n{status}\nقدرت دشمن: {vm.EnemyPower:N0}\nپاداش: {FormatResources(vm.Rewards)}";
                 AddCard(content, vm.NameFa, details, vm.Completed ? "تکمیل شده" : "شروع نبرد",
@@ -221,7 +221,9 @@ namespace SimorghDominion.Game.UI
                         {
                             RefreshAfterAction(outcome == StageOutcomeResult.AlreadyCompleted
                                 ? "این مرحله قبلاً تکمیل شده است."
-                                : "ارتش برای پیروزی کافی نیست؛ سربازان را آموزش دهید و قهرمانان را ارتقا دهید.");
+                                : outcome == StageOutcomeResult.Locked
+                                    ? "ابتدا مرحله قبلی را تکمیل کنید."
+                                    : "برای این مرحله هنوز آمادگی کافی ندارید؛ ابتدا قلمرو و نیروهای خود را آماده کنید.");
                         }
                     },
                     null, unlocked && !vm.Completed);
