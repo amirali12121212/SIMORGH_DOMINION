@@ -1,45 +1,51 @@
 # UI Modules — Simorgh Dominion
 
-Gameplay rules remain in pure C# controllers and view models. The runtime adapter `GameSceneRuntimeView` builds the UGUI controls, binds button actions to those controllers and updates the resource balance through `GameScreenDirector`.
+Gameplay rules remain in pure C# controllers and view models. The runtime adapter `GameSceneRuntimeView` creates the UGUI controls, binds actions to those controllers and updates the resource balance through `GameScreenDirector`.
 
 ## Screen inventory
 
-| Screen | Controller / source | Visible actions |
+| Screen | Controller / source | Visible behaviour |
 |---|---|---|
-| Main menu | `MainMenuController` | Enter kingdom, open campaign |
+| Main menu | `MainMenuController` | Enter kingdom and open campaign |
 | Kingdom | `KingdomScreen` | Build and upgrade buildings |
-| Army | `ArmyScreen` | Train units when resources allow |
-| Heroes | `HeroesScreen` | Recruit and upgrade heroes |
-| Level map | `LevelMapScreen` + `BattleSession` | Resolve offline stage battles and award first-time rewards |
-| Missions | `ObjectivesScreen` (mission mode) | View objective progress and claim each reward once |
-| Achievements | `ObjectivesScreen` (achievement mode) | View achievement progress and claim each reward once |
-| Tutorial | `TutorialController` | View the derived five-step onboarding sequence |
-| Settings | `SettingsScreen` | Toggle sound/music, set master volume, reset preferences |
-| Reward | `RewardWindowViewModel` | Review the most recently won stage and return to kingdom |
-| Store | `StoreDeferredView` | Read the deferred-purchase notice and return to the game |
+| Army | `ArmyScreen` | Train units when the barracks has available slots and resources |
+| Heroes | `HeroesScreen` | Recruit/upgrade heroes subject to hero-shrine slots |
+| Level map | `LevelMapScreen` + `BattleSession` | Resolve offline campaign stages and award one-time stage rewards |
+| Missions | `ObjectivesScreen` (mission mode) | Track objectives and claim each reward once |
+| Achievements | `ObjectivesScreen` (achievement mode) | Track achievements and claim each reward once |
+| Tutorial | `TutorialController` | Show the five state-derived onboarding steps within Settings |
+| Settings | `SettingsScreen` | Persist SFX/music preferences, adjust master output volume and reset preferences |
+| Reward | `RewardWindowViewModel` | Review the most recently won stage and return to the kingdom |
+| Store | `StoreDeferredView` | Display the purchase-deferral notice and return to the game |
 
 ## Runtime UI wiring
 
-- `Assets/Scripts/Game/UI/GameSceneRuntimeView.cs` creates a scroll view for each game panel, populates cards from the controller view models and attaches action handlers.
+- `Assets/Scripts/Game/UI/GameSceneRuntimeView.cs` creates scroll views for the gameplay panels, populates cards from the controller view models and attaches action handlers.
 - `GameSceneBuilder` adds this component to `GameRoot` and assigns all imported art sprites.
 - `GameScreenDirector` handles panel visibility and navigation; `GameManager` is ordered before the director so the Hub exists before navigation is wired.
+- Launcher scenes use `SceneBootstrapper.Begin` from their visible start buttons.
 - UI input scenes include an EventSystem and StandaloneInputModule.
-- The store has a dedicated non-purchasing scene in this phase. Its builder does not create or connect a Bazaar billing manager.
+- The shop has a dedicated non-purchasing scene in this phase. Its builder does not create or connect a Bazaar billing manager.
 
-## RTL / Persian rendering
+## Persian / RTL rendering
 
+- Text components use **RTLTMPro 4.0.0**, pinned in `Packages/manifest.json`, with Farsi mode and forced mixed-direction text processing.
 - Canvas reference size: 1080×1920 portrait, Scale With Screen Size.
 - Navigation starts from the lower-right corner.
-- Persian copy is right-aligned and includes a right-to-left direction marker.
-- Resource values are shown with Persian labels; the store's Persian digit formatter remains available for the future IAP phase.
+- Scene builders look for the Persian SDF font at `Assets/Fonts/PersianFallback SDF.asset`.
+- Font creation and license guidance is in `Assets/Fonts/README.md`.
 
-**Important limitation:** right alignment and bidi direction markers do not guarantee complete Persian/Arabic glyph shaping in TextMeshPro. A dedicated RTL text component must be installed and visually verified in Unity before release. The current repository has not passed this in-engine check.
+**Important limitation:** the RTL text component is wired, but the SDF font asset does not exist in the repository yet. The glyph atlas must be generated in Unity and visually verified with Persian, Arabic, digits and mixed Latin text before release.
 
 ## Art
 
-The runtime view resolves Sprite references by the source image's filename. The scene builder imports PNG assets under `Assets/Art/` as compressed sprites, disables mipmaps/readability and attaches those sprites to the runtime component. `SimorghArtImporter` applies the same profile to future art imports.
+The runtime view resolves Sprite references by the source image's filename. The main scene builder imports PNG assets under `Assets/Art/` as compressed sprites, disables mipmaps/readability and attaches those sprites to the runtime component. `SimorghArtImporter` applies a compatible profile to future art imports.
 
 The repository currently has 27 PNG files. The Sengir and Mina heroes still share the Simorgh portrait; interface, visual effects and additional environment art are not yet a complete production set.
+
+## Audio
+
+The settings screen persists SFX/music preference flags and master volume. The master volume is applied to `AudioListener.volume`, but no music or sound-effect audio assets, AudioSources or playback controller are present yet. The toggle controls do not currently mute a set of implemented sound clips; this remains a content/runtime task.
 
 ## Prefabs
 
@@ -53,8 +59,8 @@ The repository currently has 27 PNG files. The Sengir and Mina heroes still shar
 - `UI/NavCell.prefab`
 - `Effects/RewardBurst.prefab`
 
-The prefab builder has not yet been executed in Unity, so these binary scene assets are not present in the repository.
+The prefab builder has not yet been executed in Unity, so these files are not present in the repository.
 
 ## Verification status
 
-Static scripts validate source wiring and asset references. They do not prove the generated scene compiles or that UI looks correct. Open the generated scenes, run the default EditMode suite and verify Persian layout, touch targets, scroll behaviour and low-end Android performance before release.
+Static scripts validate source wiring and asset references. They do not prove the generated scene compiles or that the UI looks correct. Open the generated scenes, compile the project, run the 49 default EditMode tests and verify Persian layout, touch targets, scrolling and low-end Android performance before release.
