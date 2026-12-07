@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SimorghDominion.Game.Data;
 using TMPro;
+using RTLTMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -427,11 +428,11 @@ namespace SimorghDominion.Game.UI
             return card;
         }
 
-        private TextMeshProUGUI CreateText(Transform parent, string value,
+        private RTLTextMeshPro CreateText(Transform parent, string value,
             Vector2 min, Vector2 max, float fontSize, Color color,
             TextAlignmentOptions alignment, bool bold)
         {
-            var go = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+            var go = new GameObject("Text", typeof(RectTransform), typeof(RTLTextMeshPro));
             go.transform.SetParent(parent, false);
             var rt = go.GetComponent<RectTransform>();
             rt.anchorMin = min;
@@ -439,9 +440,12 @@ namespace SimorghDominion.Game.UI
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
 
-            var text = go.GetComponent<TextMeshProUGUI>();
+            var text = go.GetComponent<RTLTextMeshPro>();
             if (_persianFont != null) text.font = _persianFont;
-            text.text = "\u200F" + (value ?? "");
+            text.Farsi = true;
+            text.FixTags = true;
+            text.ForceFix = true;
+            text.text = value ?? "";
             text.fontSize = fontSize;
             text.color = color;
             text.alignment = alignment;
