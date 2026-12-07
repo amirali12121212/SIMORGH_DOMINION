@@ -37,10 +37,12 @@ def main() -> int:
     check(deps.get("com.unity.textmeshpro") == "3.0.6", "TextMeshPro package pin is missing or unexpected")
     check(deps.get("com.unity.ugui") == "2.0.0", "uGUI package pin is missing or unexpected")
     check(deps.get("com.unity.test-framework") == "1.4.5", "Unity Test Framework package pin is missing or unexpected")
+    check("com.nosuchstudio.rtltmpro" in deps and deps["com.nosuchstudio.rtltmpro"].endswith("#v4.0.0"), "Unity 6 RTLTMPro v4.0.0 package pin is missing or unexpected")
 
     runtime_asm = load_json("Assets/Scripts/SimorghDominion.Runtime.asmdef")
     check(runtime_asm.get("name") == "SimorghDominion.Runtime", "Runtime assembly name is incorrect")
     check("Unity.TextMeshPro" in runtime_asm.get("references", []), "Runtime assembly must reference TextMeshPro")
+    check("RTLTMPro" in runtime_asm.get("references", []), "Runtime assembly must reference RTLTMPro")
     check("UnityEngine.UI" in runtime_asm.get("references", []), "Runtime assembly must reference uGUI")
 
     test_asm = load_json("Assets/Tests/EditMode/SimorghDominion.EditModeTests.asmdef")
@@ -67,6 +69,7 @@ def main() -> int:
     check("GridLayoutGroup.Corner.LowerRight" in scene_builder, "Main navigation is not configured for RTL order")
 
     shop_builder = read_text("Assets/Editor/ShopSceneBuilder.cs")
+    check("AddComponent<RTLTextMeshPro>()" in shop_builder, "Shop scene text must use RTLTextMeshPro")
     check("StoreDeferredView" in shop_builder, "Shop scene must use the deferred offline view")
     check("BazaarIapManager" not in shop_builder, "Deferred shop builder must not instantiate the Bazaar SDK")
     check("StandaloneInputModule" in shop_builder, "Shop scene has no UI input module")
@@ -108,10 +111,14 @@ def main() -> int:
     check("_manager.Hub.Heroes.Recruit" in runtime_view, "Hero UI must invoke the recruit action")
     check("_manager.Hub.LevelMap.TryCompleteStage" in runtime_view, "Campaign UI must invoke the battle resolver")
     check("controller.Claim(vm.Id)" in runtime_view, "Objective UI must expose one-time reward claims")
-    check("RTL" not in runtime_view or "\\u200F" in runtime_view, "Persian UI must include a right-to-left direction marker")
+    check("RTLTextMeshPro" in runtime_view and "text.Farsi = true;" in runtime_view, "Runtime UI must use Persian RTL text shaping")
 
+    check("using RTLTMPro;" in scene_builder and "AddComponent<RTLTextMeshPro>()" in scene_builder, "Game scene labels must use RTLTextMeshPro")
     check("GameSceneRuntimeView" in scene_builder, "Generated GameScene must attach the runtime UI adapter")
     check("AssignArtSprites(runtimeView)" in scene_builder, "Generated GameScene must assign imported art sprites")
+
+    launcher = read_text("Assets/Editor/GameLauncherSceneBuilder.cs")
+    check("AddComponent<RTLTextMeshPro>()" in launcher, "Launcher scene text must use RTLTextMeshPro")
 
     android_config = read_text("Assets/Editor/AndroidBuildConfigurator.cs")
     check("EditorBuildSettings.scenes = buildScenes;" in android_config, "Android configurator must register generated scenes")
