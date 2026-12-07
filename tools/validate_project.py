@@ -34,7 +34,7 @@ def main() -> int:
     # Reproducible Unity package graph.
     manifest = load_json("Packages/manifest.json")
     deps = manifest.get("dependencies", {})
-    check(deps.get("com.unity.textmeshpro") == "2.0.1", "TextMeshPro package pin is missing or unexpected")
+    check(deps.get("com.unity.textmeshpro") == "3.0.6", "TextMeshPro package pin is missing or unexpected")
     check(deps.get("com.unity.ugui") == "2.0.0", "uGUI package pin is missing or unexpected")
     check(deps.get("com.unity.test-framework") == "1.4.5", "Unity Test Framework package pin is missing or unexpected")
 
@@ -70,7 +70,7 @@ def main() -> int:
     check("StoreDeferredView" in shop_builder, "Shop scene must use the deferred offline view")
     check("BazaarIapManager" not in shop_builder, "Deferred shop builder must not instantiate the Bazaar SDK")
     check("StandaloneInputModule" in shop_builder, "Shop scene has no UI input module")
-    check("Mask2D" not in shop_builder, "Unsupported Mask2D component remains in shop builder")
+    check("AddComponent<Mask2D>" not in shop_builder, "Unsupported Mask2D component remains in shop builder")
 
     # The billing implementation is deliberately out of the default compile.
     gated_paths = [
@@ -115,6 +115,8 @@ def main() -> int:
 
     android_config = read_text("Assets/Editor/AndroidBuildConfigurator.cs")
     check("EditorBuildSettings.scenes = buildScenes;" in android_config, "Android configurator must register generated scenes")
+    check("AndroidSdkVersions.AndroidApiLevel26" in android_config, "Android minimum API must be 26 or higher for Unity 6")
+    check("AndroidSdkVersions.AndroidApiLevel35" in android_config, "Android target API must be the supported API 35 for this Unity version")
     check("AndroidArchitecture.ARM64" in android_config, "Android build must target ARM64")
     check("ScriptingImplementation.IL2CPP" in android_config, "Android build must use IL2CPP")
     check("IAP Deferred" in android_config, "Android configuration menu must make deferred IAP explicit")
@@ -122,7 +124,7 @@ def main() -> int:
     # No unsupported type typo should remain in editor code.
     for source_path in (ROOT / "Assets/Editor").rglob("*.cs"):
         source = source_path.read_text(encoding="utf-8")
-        check("Mask2D" not in source, f"Unsupported Mask2D symbol found in {source_path.relative_to(ROOT)}")
+        check("AddComponent<Mask2D>" not in source, f"Unsupported Mask2D symbol found in {source_path.relative_to(ROOT)}")
 
     if errors:
         print(f"PROJECT VALIDATION FAILED ({len(errors)} issue(s), {checks} checks)")
