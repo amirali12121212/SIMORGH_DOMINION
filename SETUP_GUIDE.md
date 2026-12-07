@@ -81,7 +81,7 @@ The configurator deliberately does not invent an application identifier, signing
 4. Restart the game and confirm that resources, buildings, army, heroes and campaign progress persist.
 5. Confirm the shop displays the deferred-purchase notice and returns to the kingdom.
 6. Verify all Persian strings, mixed Persian/Latin strings, number rendering, touch targets, scrolling and portrait scaling.
-7. Run the default non-IAP EditMode suite with **Window ▸ General ▸ Test Runner**. There are **50 authored tests** across GameLogicTests (15), GameScreensTests (19) and ObjectiveTests (15). They have not yet been executed in this work. The separate 39 billing/store tests are compiled only if `SIMORGH_BAZAAR_IAP` is explicitly defined; do not enable that symbol in this phase.
+7. Run the default non-IAP EditMode suite with **Window ▸ General ▸ Test Runner**. There are **50 authored tests** across GameLogicTests (15), GameScreensTests (20) and ObjectiveTests (15). They have not yet been executed in this work. The separate 39 billing/store tests are compiled only if `SIMORGH_BAZAAR_IAP` is explicitly defined; do not enable that symbol in this phase.
 
 ## 8. Build and test a debug APK
 
