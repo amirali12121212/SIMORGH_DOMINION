@@ -16,6 +16,7 @@ namespace SimorghDominion.Game.UI
     ///
     /// Lifetime: one instance in GameScene, found automatically by the builder.
     /// </summary>
+    [DefaultExecutionOrder(100)]
     public class GameScreenDirector : MonoBehaviour
     {
         [SerializeField] private TMP_Text _balanceLabel;

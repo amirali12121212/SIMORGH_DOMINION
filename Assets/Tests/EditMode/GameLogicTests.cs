@@ -228,6 +228,56 @@ namespace SimorghDominion.Tests
             Assert.Greater(corruptFiles.Length, 0);
         }
 
+        [Test]
+        public void NewInstall_SeedsStartingResourcesAndKeepOnce()
+        {
+            GameState.Data = new GameStateData();
+            var economy = new EconomyConfig
+            {
+                startingResources = new ResourceAmount { gold = 250, wood = 600, stone = 350, crystal = 5 }
+            };
+
+            GameState.InitializeNewGameFromEconomy(economy);
+
+            Assert.True(GameState.Data.initialized);
+            Assert.AreEqual(250L, GameState.Data.gold);
+            Assert.AreEqual(600L, GameState.Data.wood);
+            Assert.AreEqual(350L, GameState.Data.stone);
+            Assert.AreEqual(5L, GameState.Data.crystal);
+            Assert.True(GameState.IsBuildingUnlocked("keep"));
+            Assert.AreEqual(1, GameState.GetBuildingInstance("keep").level);
+        }
+
+        [Test]
+        public void Initialization_PreservesExistingProgressAndResources()
+        {
+            GameState.Data = new GameStateData
+            {
+                gold = 777,
+                wood = 888,
+                stone = 999,
+                crystal = 12,
+                buildings = new List<GameBuildingInstance>
+                {
+                    new GameBuildingInstance { id = "woodmill", level = 1, health = 400, unlocked = true }
+                }
+            };
+            var economy = new EconomyConfig
+            {
+                startingResources = new ResourceAmount { gold = 200, wood = 500, stone = 300, crystal = 0 }
+            };
+
+            GameState.InitializeNewGameFromEconomy(economy);
+
+            Assert.True(GameState.Data.initialized);
+            Assert.AreEqual(777L, GameState.Data.gold);
+            Assert.AreEqual(888L, GameState.Data.wood);
+            Assert.AreEqual(999L, GameState.Data.stone);
+            Assert.AreEqual(12L, GameState.Data.crystal);
+            Assert.True(GameState.IsBuildingUnlocked("keep"));
+            Assert.True(GameState.IsBuildingUnlocked("woodmill"));
+        }
+
         // ---- Campaign ----------------------------------------------------------
 
         [Test]

@@ -2,7 +2,7 @@ name: Validate game content
 
 on:
   push:
-    branches: ["main", "arena/**"]
+    branches: ["main", "arena/**", "agent/**"]
   pull_request:
     branches: ["main"]
 
@@ -11,6 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Validate Unity project structure and wiring
+        run: python3 tools/validate_project.py
 
       - name: Check art pack manifest
         run: python3 tools/scan_art.py

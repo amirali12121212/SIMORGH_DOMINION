@@ -161,7 +161,9 @@ namespace SimorghDominion.Tests
         {
             var runtime = FakeRuntimeWithDefaults();
             var screen = new ArmyScreen(runtime);
+            GameState.Data.buildings.Add(new GameBuildingInstance { id = "barracks", level = 1, health = 500, unlocked = true });
 
+            Assert.AreEqual(6, screen.ArmyCapacity);
             Assert.IsTrue(screen.CanTrain("foot", 1, 2));
             Assert.IsTrue(screen.Train("foot", 1, 2));
 
@@ -169,8 +171,22 @@ namespace SimorghDominion.Tests
             var foot = list.First(u => u.Id == "foot");
             Assert.AreEqual(2, foot.Count);
 
-            // Afford the next batch?
+            // Afford the next batch and never exceed the barracks slot count.
             Assert.IsTrue(screen.CanTrain("foot", 1, 1));
+            Assert.IsTrue(screen.Train("foot", 1, 4));
+            Assert.AreEqual(6, GameState.ArmyTotal());
+            Assert.IsFalse(screen.CanTrain("foot", 1, 1));
+            Assert.IsFalse(screen.Train("foot", 1, 1));
+        }
+
+        [Test]
+        public void ArmyScreen_TrainingRequiresBarracks()
+        {
+            var runtime = FakeRuntimeWithDefaults();
+            var screen = new ArmyScreen(runtime);
+            Assert.AreEqual(0, screen.ArmyCapacity);
+            Assert.IsFalse(screen.CanTrain("foot", 1, 1));
+            Assert.IsFalse(screen.Train("foot", 1, 1));
         }
 
         // ---- Heroes -------------------------------------------------------------
@@ -180,7 +196,9 @@ namespace SimorghDominion.Tests
         {
             var runtime = FakeRuntimeWithDefaults();
             var screen = new HeroesScreen(runtime);
+            GameState.Data.buildings.Add(new GameBuildingInstance { id = "heroshrine", level = 1, health = 600, unlocked = true });
 
+            Assert.AreEqual(1, screen.HeroCapacity);
             Assert.IsTrue(screen.CanRecruit("simorgh", 1));
             Assert.IsTrue(screen.Recruit("simorgh", 1));
             var list = screen.BuildAll();
@@ -190,6 +208,26 @@ namespace SimorghDominion.Tests
 
             // Level 2 upgrade is affordable at 1000 gold? We started with 200 gold.
             // This is a design-dependent assertion — just verify state advanced.
+        }
+
+        [Test]
+        public void HeroesScreen_NewHeroesRequireAvailableShrineSlots()
+        {
+            var runtime = FakeRuntimeWithDefaults();
+            var screen = new HeroesScreen(runtime);
+            GameState.Data.crystal = 100;
+
+            Assert.IsFalse(screen.CanRecruit("simorgh", 1)); // shrine is not built
+            GameState.Data.buildings.Add(new GameBuildingInstance { id = "heroshrine", level = 1, health = 600, unlocked = true });
+            Assert.IsTrue(screen.CanRecruit("simorgh", 1));
+            Assert.IsTrue(screen.Recruit("simorgh", 1));
+
+            // Level 1 shrine has one slot; another hero must wait for an upgrade.
+            GameState.Data.gold = 500;
+            Assert.IsFalse(screen.CanRecruit("sengir", 1));
+            GameState.GetBuildingInstance("heroshrine").level = 2;
+            Assert.AreEqual(3, screen.HeroCapacity);
+            Assert.IsTrue(screen.CanRecruit("sengir", 1));
         }
 
         // ---- Level map / stage reward ---------------------------------------------
@@ -246,6 +284,23 @@ namespace SimorghDominion.Tests
             var screen = new LevelMapScreen(runtime);
             var resolver = new FakeResolver(BattleOutcome.Win);
             Assert.AreEqual(StageOutcomeResult.WrongStage, screen.TryCompleteStage("no_such_stage", resolver));
+        }
+
+        [Test]
+        public void LevelMapScreen_LaterStageRequiresPreviousStage()
+        {
+            var runtime = FakeRuntimeWithDefaults();
+            var screen = new LevelMapScreen(runtime);
+            var resolver = new FakeResolver(BattleOutcome.Win);
+
+            Assert.IsTrue(screen.IsUnlocked("stage_1"));
+            Assert.IsFalse(screen.IsUnlocked("stage_2"));
+            Assert.AreEqual(StageOutcomeResult.Locked, screen.TryCompleteStage("stage_2", resolver));
+            Assert.IsFalse(GameState.StageCompleted("stage_2"));
+
+            Assert.AreEqual(StageOutcomeResult.Win, screen.TryCompleteStage("stage_1", resolver));
+            Assert.IsTrue(screen.IsUnlocked("stage_2"));
+            Assert.AreEqual(StageOutcomeResult.Win, screen.TryCompleteStage("stage_2", resolver));
         }
 
         [Test]
@@ -460,9 +515,9 @@ namespace SimorghDominion.Tests
                         maxLevel = 3,
                         levels = new List<BuildingLevel>
                         {
-                            new BuildingLevel { level = 1, cost = new ResourceAmount { wood = 150, stone = 100 }, health = 500 },
-                            new BuildingLevel { level = 2, cost = new ResourceAmount { wood = 450, stone = 300 }, health = 800 },
-                            new BuildingLevel { level = 3, cost = new ResourceAmount { wood = 1100, stone = 800 }, health = 1300 }
+                            new BuildingLevel { level = 1, cost = new ResourceAmount { wood = 150, stone = 100 }, health = 500, armySlots = 6 },
+                            new BuildingLevel { level = 2, cost = new ResourceAmount { wood = 450, stone = 300 }, health = 800, armySlots = 12 },
+                            new BuildingLevel { level = 3, cost = new ResourceAmount { wood = 1100, stone = 800 }, health = 1300, armySlots = 24 }
                         }
                     },
                     new BuildingDefinition
@@ -475,8 +530,8 @@ namespace SimorghDominion.Tests
                         maxLevel = 2,
                         levels = new List<BuildingLevel>
                         {
-                            new BuildingLevel { level = 1, cost = new ResourceAmount { gold = 200, stone = 150, wood = 100 }, health = 600 },
-                            new BuildingLevel { level = 2, cost = new ResourceAmount { gold = 700, stone = 500, wood = 400, crystal = 50 }, health = 1100 }
+                            new BuildingLevel { level = 1, cost = new ResourceAmount { gold = 200, stone = 150, wood = 100 }, health = 600, heroSlots = 1 },
+                            new BuildingLevel { level = 2, cost = new ResourceAmount { gold = 700, stone = 500, wood = 400, crystal = 50 }, health = 1100, heroSlots = 3 }
                         }
                     },
                     new BuildingDefinition

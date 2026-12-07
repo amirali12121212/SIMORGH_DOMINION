@@ -1,10 +1,12 @@
 #if UNITY_EDITOR
-using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using UnityEditor.Events;
 using TMPro;
+using RTLTMPro;
 
 namespace SimorghDominion.Editor
 {
@@ -17,10 +19,14 @@ namespace SimorghDominion.Editor
     public static class GameLauncherSceneBuilder
     {
         const string ScenesFolder = "Assets/Scenes";
+        const string PersianFontPath = "Assets/Fonts/PersianFallback SDF.asset";
 
         [MenuItem("Simorgh Dominion/Build Launcher Scenes")]
         public static void Build()
         {
+            if (!AssetDatabase.IsValidFolder(ScenesFolder))
+                AssetDatabase.CreateFolder("Assets", "Scenes");
+
             BuildLauncher("MainMenu.unity",
                           "فرمانروایان سیمرغ",
                           "شروع بازی",
@@ -57,6 +63,10 @@ namespace SimorghDominion.Editor
             var bootstrapper = root.AddComponent<SimorghDominion.Game.UI.SceneBootstrapper>();
             SetPropertyTargetScreen(bootstrapper, targetScreen);
 
+            var eventSystemGo = new GameObject("EventSystem");
+            eventSystemGo.AddComponent<EventSystem>();
+            eventSystemGo.AddComponent<StandaloneInputModule>();
+
             // Canvas + background
             var canvasGo = new GameObject("LauncherCanvas");
             canvasGo.AddComponent<RectTransform>();
@@ -79,14 +89,19 @@ namespace SimorghDominion.Editor
             bgImg.raycastTarget = false;
 
             // Logo / title
-            var title = Panel("Title");
-            title.transform.SetParent(canvasGo.transform, false);
-            var titleRt = title.GetComponent<RectTransform>();
+            var titleGo = Panel("Title");
+            titleGo.transform.SetParent(canvasGo.transform, false);
+            var titleRt = titleGo.GetComponent<RectTransform>();
             titleRt.anchorMin = new Vector2(0.5f, 0.72f);
             titleRt.anchorMax = new Vector2(0.5f, 0.72f);
             titleRt.pivot = new Vector2(0.5f, 0.5f);
             titleRt.sizeDelta = new Vector2(900, 160);
-            var titleText = title.AddComponent<TextMeshProUGUI>();
+            var persianFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(PersianFontPath);
+            var titleText = titleGo.AddComponent<RTLTextMeshPro>();
+            if (persianFont != null) titleText.font = persianFont;
+            titleText.Farsi = true;
+            titleText.FixTags = true;
+            titleText.ForceFix = true;
             titleText.text = title;
             titleText.fontSize = 56;
             titleText.color = new Color(0.95f, 0.88f, 0.65f);
@@ -105,11 +120,16 @@ namespace SimorghDominion.Editor
             btnImg.color = new Color(0.18f, 0.45f, 0.28f, 1f);
             var button = btn.AddComponent<Button>();
             button.targetGraphic = btnImg;
+            UnityEventTools.AddPersistentListener(button.onClick, bootstrapper.Begin);
 
             var label = Panel("Label");
             label.transform.SetParent(btn.transform, false);
             FullStretch(label.GetComponent<RectTransform>());
             var labelText = label.AddComponent<TextMeshProUGUI>();
+            if (persianFont != null) labelText.font = persianFont;
+            labelText.Farsi = true;
+            labelText.FixTags = true;
+            labelText.ForceFix = true;
             labelText.text = buttonLabel;
             labelText.fontSize = 36;
             labelText.color = Color.white;

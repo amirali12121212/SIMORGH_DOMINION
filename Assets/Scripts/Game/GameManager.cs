@@ -17,6 +17,7 @@ namespace SimorghDominion.Game
     /// Keep this thin: real logic lives in the pure-C# screens, runtime and
     /// state classes. This class only wires them together and owns the clock.
     /// </summary>
+    [DefaultExecutionOrder(-100)]
     public class GameManager : MonoBehaviour
     {
         public static GameManager Instance { get; private set; }
@@ -46,9 +47,15 @@ namespace SimorghDominion.Game
             Instance = this;
 
             GameState.Load();
+            AudioListener.volume = GameState.Data?.settings?.masterVolume ?? 0.8f;
 
             Runtime = new GameRuntime();
             Runtime.LoadOrReset();
+
+            // Seed a clean first-install save only after content has validated.
+            // Existing player progress/resources are preserved by GameState.
+            if (Runtime.IsContentValid && GameState.Data != null && !GameState.Data.initialized)
+                GameState.InitializeNewGameFromEconomy(Runtime.Economy);
 
             Hub = new UI.GameScreenHub(Runtime);
             IsReady = Runtime.IsContentValid;

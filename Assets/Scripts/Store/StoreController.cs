@@ -1,3 +1,4 @@
+#if SIMORGH_BAZAAR_IAP
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -237,3 +238,5 @@ namespace SimorghDominion.Store
         }
     }
 }
+
+#endif

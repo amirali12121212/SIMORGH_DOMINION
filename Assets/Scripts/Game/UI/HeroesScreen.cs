@@ -65,8 +65,7 @@ namespace SimorghDominion.Game.UI
                     Attack = lv?.attack ?? 0,
                     Speed = lv?.speed ?? 0f,
                     CostLabel = cost != null ? FormatCost(cost) : "-",
-                    CanRecruit = cost != null && GameEconomy.CanAfford(GameState.CurrentResources(), cost)
-                                 && (!unlocked || level < def.levels.Count)
+                    CanRecruit = CanRecruit(def.id, level <= 0 ? 1 : level + 1)
                 });
             }
             return list;
@@ -77,12 +76,32 @@ namespace SimorghDominion.Game.UI
             return _runtime?.Heroes?.heroes?.FirstOrDefault(h => h.id == id);
         }
 
+        public int HeroCapacity
+        {
+            get
+            {
+                var shrine = GameState.GetBuildingInstance("heroshrine");
+                if (shrine == null || !shrine.unlocked || _runtime?.Buildings == null) return 0;
+                var definition = _runtime.Buildings.buildings.FirstOrDefault(b => b.id == "heroshrine");
+                return definition?.Level(shrine.level)?.heroSlots ?? 0;
+            }
+        }
+
         public bool CanRecruit(string id, int targetLevel)
         {
             var def = GetDefinition(id);
             if (def == null) return false;
             var inst = GameState.GetHeroInstance(id);
             if (inst != null && inst.level >= targetLevel) return false;
+
+            // Recruiting a new hero consumes a slot; upgrading an owned hero does not.
+            bool alreadyOwned = inst != null && inst.unlocked;
+            if (!alreadyOwned)
+            {
+                int ownedHeroes = GameState.Data?.heroes?.Count(h => h != null && h.unlocked) ?? 0;
+                if (ownedHeroes >= HeroCapacity) return false;
+            }
+
             var lv = def.Level(targetLevel);
             return lv != null && GameEconomy.CanAfford(GameState.CurrentResources(), lv.cost);
         }

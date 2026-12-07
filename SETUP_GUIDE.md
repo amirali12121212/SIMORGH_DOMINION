@@ -1,166 +1,105 @@
 # SETUP GUIDE — SIMORGH DOMINION
 
-Full setup & deployment walkthrough. Read it end-to-end before shipping.
-
-> Everything in this document runs on a machine with Unity. The build
-> sandbox that produced this repository does **not** ship Unity or an
-> Android SDK — no compilation or device testing has happened. See
-> `TEST_REPORT.md`.
-
----
+This guide prepares the **offline gameplay build**. Cafe Bazaar in-app purchases are intentionally excluded from this phase. The code and scene builders have not yet been compiled or run inside Unity; complete the Unity checks below before treating the project as an APK candidate.
 
 ## 1. Prerequisites
 
-- Unity **6000.0.28f1** (matches the file `ProjectSettings/ProjectVersion.txt`
-  and the official Poolakey sample version).
-- Android build support (Unity Hub: add "Android Build Support" + SDK/NDK).
-- A Cafe Bazaar developer console account (yours, legally — see §7).
-- Git, plus an Android device for testing.
+- Unity **6000.0.28f1**.
+- Unity Hub modules: Android Build Support, Android SDK & NDK Tools, and OpenJDK.
+- An Android device for actual gameplay and performance testing.
+- Git and Python 3 for static validation.
 
 ## 2. Open the project
 
-1. Open the folder in Unity 6000.0.28f1.
-2. Wait for the first import to finish. Unity will generate `.meta` files
-   next to the artwork and scene files — do **not** commit or edit those.
+1. Open the repository folder in Unity 6000.0.28f1.
+2. Allow Unity Package Manager to resolve `Packages/manifest.json`.
+3. Wait for the 27 PNG files to import; Unity will create their `.meta` files locally.
+4. Import TextMeshPro Essential Resources if Unity prompts for them.
 
-## 3. Install packages
+The checked-in manifest pins:
+- TextMeshPro 3.0.6
+- uGUI 2.0.0
+- Unity Test Framework 1.4.5
+- RTLTMPro 4.0.0 (Unity 6-compatible Persian/Arabic/Hebrew text shaping)
 
-### 3.1 Google External Dependency Manager
-- Import from the official docs: <https://github.com/googlesamples/unity-jar-resolver>
-- Keep "Enable Android Auto-resolution" enabled.
+The Bazaar SDK is not required for this phase.
 
-### 3.2 Text Mesh Pro
-- `Package Manager` ▸ `Unity Registry` ▸ search `TextMeshPro` ▸ install (comes with Unity 6 by default).
+## 3. Create the Persian font asset
 
-### 3.3 RTL TextMeshPro (Persian RTL)
-- Required for the Persian store UI: <https://github.com/pnarimani/RTLTMPro>
-- Drag the provided `.unitypackage` into Unity.
+The game scene builders look for:
 
-### 3.4 Poolakey Unity SDK (v2.1.1) — **Unity 6**
-- Download `PoolakeyEssentialsWithExternalDependencyManagerUnity6_unitypackage`
-  from the official releases page:
-  https://github.com/cafebazaar/PoolakeyUnitySdk/releases/tag/2.1.1
-- Drag the `.unitypackage` into Unity's Project window.
-- Resolve dependencies: `Window ▸ External Dependency Manager ▸ Resolve`
-  (or `Force Resolve` if the package does not auto-resolve).
-- **Do not** use `PoolakeyPackageWithDemoUnity6.unitypackage` in the
-  production project — it ships the demo scene and demo UI.
+`Assets/Fonts/PersianFallback SDF.asset`
 
-## 4. Run the game logic validators (optional, no Unity needed)
+Follow `Assets/Fonts/README.md` to obtain a licensed Vazirmatn font, create the TextMeshPro SDF asset and save it at the exact path above. This step requires the Unity Editor. Without the SDF asset, the default TMP font will be used and Persian glyph coverage may be incomplete.
+
+## 4. Run static validation
+
+Run these commands from the repository root:
 
 ```bash
-python3 tools/check_catalogue.py   # store catalogue vs CSV
-python3 tools/validate_content.py  # game content packs vs resources/art
-python3 tools/check_manifest.py    # content manifest checksums
-python3 tools/scan_art.py          # art manifest
+python3 tools/validate_project.py
+python3 tools/scan_art.py
+python3 tools/check_catalogue.py
+python3 tools/validate_content.py
+python3 tools/check_manifest.py
 ```
 
-These run in GitHub Actions on every push (see `.github/workflows/`).
+These checks validate project metadata, editor wiring, content JSON, catalogues and checksums. They do not compile C#, generate Unity assets, execute tests or build an APK.
 
-## 5. Android configuration
+## 5. Generate scenes and prefabs
 
-- Target: Android — minSdk 21, targetSdk 34, compileSdk 34 (matches the official sample).
-- Set your own `applicationId`/build identifier in
-  `File ▸ Build Settings ▸ Player Settings ▸ Android`. **Do not** reuse the
-  SDK's sample package name.
-- Development builds are unblockable from a local IP per the official docs
-  — if Gradle resolution fails, check connectivity/regulation.
+Run the following menu commands **in this order** in Unity:
 
-## 6. Configure the RSA key
+1. **Simorgh Dominion ▸ Build Game Prefabs**  
+   Generates the seven shared prefab types under `Assets/Prefabs/`.
+2. **Simorgh Dominion ▸ Build Game Scene**  
+   Generates `Assets/Scenes/GameScene.unity`, the main portrait scene, EventSystem, navigation, RTL text components, art references and the runtime UI adapter.
+3. **Simorgh Dominion ▸ Build Launcher Scenes**  
+   Generates `MainMenu.unity`, `ArmyScene.unity` and `MapScene.unity`. The start buttons load GameScene and select their requested panel.
+4. **Simorgh Dominion ▸ Build Shop Scene (Purchases Deferred)**  
+   Generates an offline Persian shop notice page with a return button. It does not instantiate the Bazaar SDK, connect to billing or simulate a purchase.
+5. **Simorgh Dominion ▸ Configure Android Build (IAP Deferred)**  
+   Registers the five scenes in build order, sets portrait orientation, Android minimum API 26, target API 35, ARM64 and IL2CPP.
 
-1. In the Bazaar developer console, find your app's **RSA public key**.
-2. Open `Assets/Scripts/IAP/BazaarIapManager.cs`.
-3. Replace the `RSA_PUBLIC_KEY` constant with the real key.
-   - The key ships in the client by design — do not commit anything other
-     than the real key, never invent one, and never commit a private/secret key.
-4. The game refuses to purchase while the placeholder is present. This is
-   intentional.
+If a builder reports a missing reference or Unity Console error, stop and resolve it before continuing. These menu commands are committed source code; they have not been executed in this repository-editing session.
 
-## 7. Register the crystal products
+## 6. Android Player Settings
 
-1. In Bazaar console ▸ products, create all 15 crystal packs from
-   `STORE_CATALOGUE.md` (ids are proposed; confirm current pricing/currency
-   in the console first).
-2. After confirmation, add each id to `ProductCatalogue.BuildTimeConfirmedProductIds`
-   (`Assets/Scripts/Data/Store/ProductCatalogue.cs`) — this is the build-time
-   list that ships with the APK. Never do this step before the products exist
-   in the console. The editor menu item only writes the developer's local save;
-   it never reaches players.
+1. Open **Edit ▸ Project Settings ▸ Player ▸ Android**.
+2. Set a unique Android **Application Identifier**. Do not leave a sample identifier.
+3. Confirm version name and version code.
+4. Make Android the active build platform.
+5. Start with a debug build; do not make a signed production release until device testing passes.
 
-## 8. Build scenes & prefabs
+The configurator deliberately does not invent an application identifier, signing key or store credentials.
 
-> ⚠️ **Everything in this section runs inside Unity.** None of these have been run in the sandbox that produced this repository. Screenshots/verification are NOT provided.
+## 7. Verify in Unity
 
-### Order of operations — multi-scene architecture
+1. Open `MainMenu.unity` and press Play.
+2. Confirm the start button opens GameScene and the correct initial screen appears.
+3. Build/upgrade buildings, train soldiers after building the barracks, recruit heroes after building the hero shrine, complete a campaign battle, claim a mission and achievement, and change settings.
+4. Restart the game and confirm that resources, buildings, army, heroes and campaign progress persist.
+5. Confirm the shop displays the deferred-purchase notice and returns to the kingdom.
+6. Verify all Persian strings, mixed Persian/Latin strings, number rendering, touch targets, scrolling and portrait scaling.
+7. Run the default non-IAP EditMode suite with **Window ▸ General ▸ Test Runner**. There are **50 authored tests** across GameLogicTests (15), GameScreensTests (20) and ObjectiveTests (15). They have not yet been executed in this work. The separate 39 billing/store tests are compiled only if `SIMORGH_BAZAAR_IAP` is explicitly defined; do not enable that symbol in this phase.
 
-The project now ships five scenes, built by three editor scripts:
+## 8. Build and test a debug APK
 
-1. `Simorgh Dominion ▸ Build Game Prefabs` — builds the 7 shared prefabs under
-   `Assets/Prefabs/` (Buildings/Units/Heroes/Resources/UI/Effects).
-2. `Simorgh Dominion ▸ Build Game Scene` — builds `Assets/Scenes/GameScene.unity`:
-   GameRoot + GameManager + GameScreenDirector + RTL Canvas + TopBar + NavBar + 7 placeholder screens.
-3. `Simorgh Dominion ▸ Build Launcher Scenes` — builds `MainMenu.unity`, `ArmyScene.unity`,
-   `MapScene.unity`. Each is a thin launcher wired with `SceneBootstrapper`; launching
-   GameScene navigates to the requested screen (MainMenu/Army/LevelMap).
-4. `Simorgh Dominion ▸ Build Shop Scene & Prefabs` — builds `Assets/Scenes/ShopScene.unity`
-   + ProductCard/CategoryTab prefabs (unchanged).
+1. Confirm `MainMenu.unity` is the first enabled scene in the build scene list.
+2. Choose Android as the active target and build a debug APK.
+3. Install it on a real device and test fresh install, save/restart, offline use, campaign progression, navigation, fonts and performance.
 
-After building, add the scenes to `File ▸ Build Settings ▸ Scenes` in this order:
-`MainMenu.unity` → `GameScene.unity` → `ShopScene.unity` → `ArmyScene.unity` → `MapScene.unity`,
-with `MainMenu.unity` as the first (entry) scene.
+No APK has been generated by this repository-editing work. If Unity or Android Build Support is unavailable locally, APK generation remains blocked until a Unity-capable machine is used.
 
-### Honest status of every scene/prefab in this repository
+## 9. Deferred phase: Cafe Bazaar purchases
 
-**NONE of these scenes/prefabs exist yet.** They materialize only when the builder runs inside Unity.
-All components (GameManager, GameScreenDirector, SceneBootstrapper) are written and
-brace-balanced, but nothing has been compiled, imported, or played.
+Do not configure RSA keys, register products, import Poolakey or enable the `SIMORGH_BAZAAR_IAP` scripting symbol during the current offline-game completion phase. The purchase implementation and its tests are retained behind that symbol so the offline game does not require the billing SDK.
 
+The later payment phase must use the official Cafe Bazaar integration and its test flow. Do not invent RSA keys, disable SDK security checks or simulate successful real-money transactions.
 
-> ⚠️ **Both builders run inside Unity.** They have NOT been run in this session.
+## 10. Known content gaps
 
-### Game scene (main) — details
-`Simorgh Dominion ▸ Build Game Scene` builds `Assets/Scenes/GameScene.unity`
-with:
-- `GameRoot` + `GameManager` (bootstrap: load state, content packs, apply offline catch-up, tick production)
-- `GameCanvas` (Screen Space Overlay, 1080×1920 portrait)
-- `Background`, `TopBar` (Title + Balance), `NavBar` (منو | قلمرو | ارتش | قهرمانان | نقشه | فروشگاه | تنظیمات)
-- `Screen_MainMenu`, `Screen_Kingdom`, `Screen_Army`, `Screen_Heroes`, `Screen_LevelMap`, `Screen_Reward`, `Screen_Settings` (placeholders, hidden except main menu)
-
-**The wiring is NOT done by the builder** — the owner wires each view to the
-`GameScreenHub` controllers and connects the nav buttons in `GameScene.unity`
-after opening it. Until then, the scene opens in Play Mode with the main-menu
-placeholder visible.
-
-### Store scene
-`Simorgh Dominion ▸ Build Shop Scene & Prefabs` builds `Assets/Scenes/ShopScene.unity`
-and the card/tab prefabs. After running it:
-1. Open `ShopScene.unity`.
-2. Confirm the following are in the scene (the builder creates them):
-   - `ShopManager` with `BazaarIapManager`, `PurchaseExecutor`,
-     `StoreController`, `StoreScreenView`
-   - `ShopCanvas` (Screen-space overlay, Scale With Screen Size 1920×1080)
-   - `Background`, `TopBar` (Title + BalanceChip), `CategoryTabs`,
-     `CardsScroll` (Viewport + Content), `ToastPanel` (hidden)
-3. Verify the store opens in Play Mode. Purchases remain gated by:
-   - the placeholder RSA key (`SecurityCheck.Enable` is never bypassed),
-   - the registered-products save (`isRegistered` flag),
-   - the SDK availability flag (`GetSkuDetails`).
-
-## 9. Build the APK
-
-1. `File ▸ Build Settings ▸ Android`.
-2. `Player Settings ▸ Android`: package name, version, minSdk 21, targetSdk 34.
-3. Build an APK. Do not build signed releases yet — use debug test builds first
-   and exercise the **Bazaar test flow** on a test device.
-
-## 10. Test (manual, official)
-
-Follow the checklist in `TEST_REPORT.md`. No real financial transactions
-during development. Bazaar testing apps / test accounts only.
-
-## 11. What this guide does NOT cover
-
-- Bazaar developer registration and payout setup — the legally responsible
-  account owner handles these privately in the official Bazaar console.
-- Private key management, distribution through Google Play, or "more" IAP
-  side-channels — not used here.
+- Only 27 PNG artwork files are currently committed.
+- Sengir and Mina still reference the Simorgh portrait.
+- Interface, environment and visual-effects art are not complete.
+- Audio preferences are saved, but there are no music/sound-effect assets or playback components yet.

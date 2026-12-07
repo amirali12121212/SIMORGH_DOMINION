@@ -1,3 +1,4 @@
+#if SIMORGH_BAZAAR_IAP
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -241,3 +242,5 @@ namespace SimorghDominion.Tests
 
     }
 }
+
+#endif

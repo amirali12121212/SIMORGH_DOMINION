@@ -1,75 +1,66 @@
 # UI Modules — Simorgh Dominion
 
-All UI screens are built around **pure C# view models**. Rendering (UGUI)
-is a thin layer that binds to these — no business logic lives in views.
+Gameplay rules remain in pure C# controllers and view models. The runtime adapter `GameSceneRuntimeView` creates the UGUI controls, binds actions to those controllers and updates the resource balance through `GameScreenDirector`.
 
 ## Screen inventory
 
-| # | Screen | File | Controller | State-driven view-model |
-|---|--------|------|------------|---------------------------|
-| 1 | Main menu | `Game/UI/SettingsScreen.cs` | `MainMenuController` | `Current` (enum), `OnScreenChanged` |
-| 2 | Kingdom | `Game/UI/KingdomScreen.cs` | `KingdomScreen` | BuildAll → BuildingViewModel[] |
-| 3 | Army | `Game/UI/ArmyScreen.cs` | `ArmyScreen` | BuildAll → UnitViewModel[] |
-| 4 | Heroes | `Game/UI/HeroesScreen.cs` | `HeroesScreen` | BuildAll → HeroViewModel[] |
-| 5 | Level map | `Game/UI/LevelMapScreen.cs` | `LevelMapScreen` | Snapshot → StageSnapshot[] |
-| 6 | Reward window | `Game/UI/SettingsScreen.cs` | `RewardWindowViewModel` | Show(stage) / Hide() |
-| 7 | Settings | `Game/UI/SettingsScreen.cs` | `SettingsScreen` | Get / Set toggles / SetVolume / ResetToDefaults |
-| 8 | Missions | `Game/UI/ObjectivesScreen.cs` | `ObjectivesScreen` (missions mode) | BuildAll / Claim / ClaimableCount |
-| 9 | Achievements | `Game/UI/ObjectivesScreen.cs` | `ObjectivesScreen` (achievements mode) | BuildAll / Claim / ClaimableCount |
-| 10 | Tutorial | `Game/UI/TutorialController.cs` | `TutorialController` | BuildAll (derived steps) / IsComplete |
-| 11 | Store | (done) `SimorghDominion.Store` | (already shipped) | `StoreController` / `StoreScreenView` |
+| Screen | Controller / source | Visible behaviour |
+|---|---|---|
+| Main menu | `MainMenuController` | Enter kingdom and open campaign |
+| Kingdom | `KingdomScreen` | Build and upgrade buildings |
+| Army | `ArmyScreen` | Train units when the barracks has available slots and resources |
+| Heroes | `HeroesScreen` | Recruit/upgrade heroes subject to hero-shrine slots |
+| Level map | `LevelMapScreen` + `BattleSession` | Resolve offline campaign stages and award one-time stage rewards |
+| Missions | `ObjectivesScreen` (mission mode) | Track objectives and claim each reward once |
+| Achievements | `ObjectivesScreen` (achievement mode) | Track achievements and claim each reward once |
+| Tutorial | `TutorialController` | Show the five state-derived onboarding steps within Settings |
+| Settings | `SettingsScreen` | Persist SFX/music preferences, adjust master output volume and reset preferences |
+| Reward | `RewardWindowViewModel` | Review the most recently won stage and return to the kingdom |
+| Store | `StoreDeferredView` | Display the purchase-deferral notice and return to the game |
 
-## Pure-logic principles
+## Runtime UI wiring
 
-- **No UI types in controllers** — no `Selectable`, no `TextMeshProUGUI`,
-  no `Transform`. Controllers take a `GameRuntime` (or `GameState`) and
-  return immutable view-model objects.
-- **Tests only touch controllers** via their public API — no scene, no
-  MonoBehaviour, no Resources.
-- **Views call controllers, never the other way around** — views bind
-  events (e.g. `OnScreenChanged`) and paint the view-model.
+- `Assets/Scripts/Game/UI/GameSceneRuntimeView.cs` creates scroll views for the gameplay panels, populates cards from the controller view models and attaches action handlers.
+- `GameSceneBuilder` adds this component to `GameRoot` and assigns all imported art sprites.
+- `GameScreenDirector` handles panel visibility and navigation; `GameManager` is ordered before the director so the Hub exists before navigation is wired.
+- Launcher scenes use `SceneBootstrapper.Begin` from their visible start buttons.
+- UI input scenes include an EventSystem and StandaloneInputModule.
+- The shop has a dedicated non-purchasing scene in this phase. Its builder does not create or connect a Bazaar billing manager.
 
-## RTL / Persian rendering
+## Persian / RTL rendering
 
-The required visual layer does the following (in views, not in these files):
+- Text components use **RTLTMPro 4.0.0**, pinned in `Packages/manifest.json`, with Farsi mode and forced mixed-direction text processing.
+- Canvas reference size: 1080×1920 portrait, Scale With Screen Size.
+- Navigation starts from the lower-right corner.
+- Scene builders look for the Persian SDF font at `Assets/Fonts/PersianFallback SDF.asset`.
+- Font creation and license guidance is in `Assets/Fonts/README.md`.
 
-- Right-aligned layouts (`CanvasScaler` 1080×1920 portrait, `ScaleWithScreenSize`)
-- Persian numerals in the UI (`٬` thousands, `٫` decimals) — mirror
-  `StoreScreenView.Number()`
-- `RTLTMPro` components where RTL text is shown
-- No page-turn animation, no fades, no web links — RTL, calm, military-
-  Persian aesthetic
+**Important limitation:** the RTL text component is wired, but the SDF font asset does not exist in the repository yet. The glyph atlas must be generated in Unity and visually verified with Persian, Arabic, digits and mixed Latin text before release.
 
-## Navigation
+## Art
 
-Navigation includes `Missions` and `Achievements` (9-cell nav bar: منو، قلمرو، ارتش، قهرمانان، نقشه، فروشگاه، تنظیمات، مأموریت‌ها، دستاوردها). Advanced screens remain placeholder shells until views are wired in-engine. `MainMenuController` owns the screen enum. View panels hide/show off
-`OnScreenChanged`. `GameScreenDirector` wires each nav button to
-`menu.Show(GameScreen.X)`; the store is special-cased — it transitions to the
-ShopScene. `MainMenu.unity` / `ArmyScene.unity` / `MapScene.unity` are thin
-launcher scenes that set `PendingTargetScreen` (consumed by `GameManager`) and
-load `GameScene.unity`.
+The runtime view resolves Sprite references by the source image's filename. The main scene builder imports PNG assets under `Assets/Art/` as compressed sprites, disables mipmaps/readability and attaches those sprites to the runtime component. `SimorghArtImporter` applies a compatible profile to future art imports.
+
+The repository currently has 27 PNG files. The Sengir and Mina heroes still share the Simorgh portrait; interface, visual effects and additional environment art are not yet a complete production set.
+
+## Audio
+
+The settings screen persists SFX/music preference flags and master volume. The master volume is applied to `AudioListener.volume`, but no music or sound-effect audio assets, AudioSources or playback controller are present yet. The toggle controls do not currently mute a set of implemented sound clips; this remains a content/runtime task.
 
 ## Prefabs
 
-`Assets/Prefabs/` — built by `GamePrefabFactory`:
-| Prefab | Purpose |
-|---|---|
-| `Buildings/BuildingCard.prefab` | one building row (icon + name + level + production) |
-| `Units/UnitCard.prefab` | one unit row (name + count + attack) |
-| `Heroes/HeroCard.prefab` | one hero row (name + ability + level) |
-| `Resources/ResourceChip.prefab` | one resource chip (🪙  amount) |
-| `UI/ScreenButton.prefab` | generic styled button |
-| `UI/NavCell.prefab` | nav-bar cell |
-| `Effects/RewardBurst.prefab` | stage-reward overlay (title + summary) |
+`GamePrefabFactory` builds seven shared prefab types under `Assets/Prefabs/`:
 
-None of these prefabs or scenes exist in the repository yet — they are
-generated when the three builder scripts run inside Unity. They are not
-hand-authored binary files.
+- `Buildings/BuildingCard.prefab`
+- `Units/UnitCard.prefab`
+- `Heroes/HeroCard.prefab`
+- `Resources/ResourceChip.prefab`
+- `UI/ScreenButton.prefab`
+- `UI/NavCell.prefab`
+- `Effects/RewardBurst.prefab`
 
-## What this sandbox cannot do
+The prefab builder has not yet been executed in Unity, so these files are not present in the repository.
 
-- Build or compile any of the views — they require Unity.
-- Verify any RTL rendering — requires a device or editor.
+## Verification status
 
-The view-model layer is written and validated (migrations, snapshots,
-actions). It is honestly **not verified in-engine**.
+Static scripts validate source wiring and asset references. They do not prove the generated scene compiles or that the UI looks correct. Open the generated scenes, compile the project, run the 50 default EditMode tests and verify Persian layout, touch targets, scrolling and low-end Android performance before release.

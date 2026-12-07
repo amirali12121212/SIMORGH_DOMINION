@@ -1,49 +1,54 @@
 # Release Gate — Simorgh Dominion
 
-**Date:** 2026-12-05 · **Branch:** `arena/781cb1a9-simorgh-dominion` (base: merged main `a9ca8a4` / `16a37acecc9808f1e8f5a5a453c9613250ced90b`)
+**Updated:** 2026-12-07  
+**Working branch:** `agent/unity-readiness-fixes`  
+**Unity:** 6000.0.28f1  
+**Scope:** Offline Android gameplay only. Cafe Bazaar IAP is explicitly deferred.
 
-This is the honest final-state document. It is written **before** any Unity
-import, any test run, or any APK build — so nothing that only can be checked
-in Unity/on-device is claimed as done.
+This document distinguishes source code and static checks from assets that still require an actual Unity Editor, Unity Test Runner or Android device.
 
-## What is implemented and validated here
+## Implemented in the repository
 
-| Gate | Evidence |
+| Area | Current repository state |
 |---|---|
-| Content packs (8) parse and validate | `python3 tools/validate_content.py` → 8 sections, ids/levels/resources/art refs/stage order/objective kinds/thresholds/rewards all pass |
-| Content manifest checksums match files | `python3 tools/check_manifest.py` → PASS (v2, 8 sections) |
-| Manifest re-sync tool for hand-edits | `python3 tools/update_content_manifest.py` → regenerated + re-verified |
-| Store catalogue honesty | `python3 tools/check_catalogue.py` → PASS (15 packs, all marked unregistered; CSV ↔ C# consistent) |
-| Art manifest fresh | `python3 tools/scan_art.py --update` → 27 PNGs listed; ART_PIPELINE.md is current |
-| Rendering/no-one-file-unbalanced | brace/paren scanner → 37 C# files balanced (static; **not** a compile) |
-| Missions/Achievements/Tutorial systems | Pure-logic implementation: `ObjectiveSystem.cs`, `ObjectivesScreen.cs`, `TutorialController.cs`, v3 save migration, claim machinery in `GameState` |
-| Offline production + catch-up | v2→v3 migrations preserved; `ApplyOfflineTicks` caps at 120s / 12 ticks; `totalCrystalEarned` tracked on every grant path |
-| Navigation | 9-cell nav bar added (`GameSceneBuilder` dynamic cell sizing; `GameScreenDirector` parses `Screen_Missions`/`Screen_Achievements`, indices 7/8) |
+| Gameplay core | Economy, buildings, save/load, offline catch-up, army, heroes, campaign/battle resolution, missions, achievements and tutorial logic are present |
+| First install | Save schema v4 adds an initialization flag; a fresh valid install seeds configured resources and a level-1 keep while preserving existing progress |
+| Gameplay UI | Runtime UGUI adapter creates kingdom, army, heroes, campaign, missions, achievements, settings, tutorial and reward panels, and binds controller actions |
+| Gameplay constraints | Army training checks barracks slots; new hero recruitment checks hero-shrine capacity |
+| Persian text | RTLTMPro v4.0.0 is pinned and used by game, launcher and deferred-shop text; the scene builders look for a Persian SDF font asset |
+| Shop / IAP phase | Offline Persian notice scene; billing source and billing tests are guarded by `SIMORGH_BAZAAR_IAP`; no purchase flow is active by default |
+| Unity setup | Package manifest, runtime/test assembly definitions, art importer, scene/prefab builders and Android build configurator are committed |
+| Art | 27 PNG files are in the repository; importer configures compressed Sprite settings |
 
-## What needs to happen on a real machine (gate to ship)
+## Required Unity work before a release build
 
-1. Open in Unity **6000.0.28f1**. Build via the existing builders:
-   `Simorgh Dominion ▸ Build Game Scene` (+ Shop scene builder).
-2. Wire screen views (Kingdom/Army/Heroes/LevelMap/Missions/Achievements/Reward/Settings)
-   in-engine and verify RTL/Persian rendering on device.
-3. Run the full EditMode suite (84 tests, incl. 15 objective tests) in the
-   Unity Test Runner — do NOT ship on `check_manifest.py` alone.
-4. Build **Android APK** (`File → Build Settings`, minSdk 21, targetSdk 34).
-5. Dev-only full-flow walkthrough: fresh install → first mission claim → stage win → save/restart → offline catch-up.
-6. Confirm IAP is **not** enabled in the APK (IAP is strictly deferred, per the current phase).
+1. Open in Unity **6000.0.28f1** and allow Package Manager to resolve dependencies.
+2. Create `Assets/Fonts/PersianFallback SDF.asset` as described in `Assets/Fonts/README.md`.
+3. Run:
+   - `Simorgh Dominion ▸ Build Game Prefabs`
+   - `Simorgh Dominion ▸ Build Game Scene`
+   - `Simorgh Dominion ▸ Build Launcher Scenes`
+   - `Simorgh Dominion ▸ Build Shop Scene (Purchases Deferred)`
+   - `Simorgh Dominion ▸ Configure Android Build (IAP Deferred)`
+4. Resolve all Unity Console compile/import errors and inspect all generated scenes/prefabs.
+5. Run the default **49 non-IAP EditMode tests** in Unity Test Runner.
+6. Build a debug APK and test fresh install, save/restart, offline progression, navigation, gameplay, Persian rendering, touch interaction and performance on a real Android device.
 
-## What is explicitly NOT done
+## Explicitly not complete / not verified
 
-- No Unity compile, no scene build, no APK, no on-device test, no purchase in any mode.
-- No .meta/prefab/scene files — they are generated by Unity on first import.
-- hero_sengir/hero_mina portraits are NOT generated — both 3 heroes currently share
-  `hero_simorgh_portrait` (shared wiring, no fabrication).
-- Remaining art (interface/effects) is INCOMPLETE — only 27 PNGs exist.
-- Missions/Achievements/Tutorial screens are functional logic shells; full UGUI
-  bindings remain in-engine work, consistent with the rest of the screen set.
+- No `.unity` scene files, `.prefab` files or Unity-generated `.meta` files have been produced in this repository yet. The builder scripts exist but must run inside Unity.
+- Unity C# compilation has not been run here.
+- The 50 default EditMode tests are authored but have not been executed in Unity.
+- No APK or AAB has been created; no Android device test has been performed.
+- The expected Persian SDF font asset is not committed; RTLTMPro is wired but the final glyph atlas and rendered output must be verified.
+- Only 27 art PNGs exist. Sengir and Mina still share the Simorgh portrait. Interface, visual effects and additional environment artwork are incomplete.
+- Audio preferences persist, but actual music and sound-effect assets/playback are not implemented.
+- The 39 billing/store tests and Poolakey integration are intentionally excluded from this release phase.
 
-## Sign-off
+## Android build settings
 
-The game is NOT shippable from this sandbox. Every gate above requires a
-Unity-capable machine. The repository is ready to open in Unity 6000.0.28f1
-and verified in-engine in order.
+The configurator prepares portrait orientation, Android minimum API 26, target API 35, ARM64 and IL2CPP for Unity 6000.0.28f1. A unique Android Application Identifier must still be supplied in Player Settings. The configurator does not create an APK.
+
+## Decision
+
+**Not release-ready.** The repository now has more complete runtime UI wiring and a defined Android setup path, but the Unity import/compile, generated scenes and prefabs, test execution, art completion, font verification and device/APK gates remain open.

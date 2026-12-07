@@ -1,107 +1,78 @@
 # Game Loop — Simorgh Dominion
 
-How the game actually runs, and how to test each piece.
+This document describes the intended runtime path for the offline Android game.
 
 ## Bootstrap order
 
-1. `GameManager.Awake` — loads `GameState` (versioned JSON save), `GameRuntime`
-   (loads content packs, runs manifest checks), creates the `GameScreenHub`
-   (one controller per screen + router), applies `PendingTargetScreen` navigation
-   (launcher scene intent), refreshes the balance label, applies offline catch-up
-   production, saves.
-2. `GameScreenDirector.Awake` (views) — caches panels + nav buttons by name,
-   subscribes to `MainMenuController.OnScreenChanged`, wires nav-click → panel
-   activation.
-3. `GameManager.Update` — production ticks every `productionTickSec` seconds
-   of game time, capped by storage. Balance label is refreshed each tick.
-4. On `Application.quitting` — save.
-5. Quit → fresh load next time; production catch-up is applied once more at
-   startup (capped by the offline cap in `economy.json`).
+1. `GameManager.Awake` loads the versioned local save and validates the content packs through `GameRuntime`.
+2. If the save is not initialized, `InitializeNewGameFromEconomy` seeds starting resources, creates the level-1 keep and marks the save initialized. Existing progress and balances are preserved.
+3. `GameScreenHub` creates the pure gameplay controllers. Any one-shot launcher target is applied.
+4. `GameScreenDirector` binds the nine navigation cells and screen panels.
+5. `GameSceneRuntimeView.Start` creates the interactive UGUI content for kingdom, army, heroes, campaign, missions, achievements, settings, tutorial and rewards.
+6. `GameManager.Update` advances production ticks; each tick respects configured storage caps and saves state.
+7. On next startup, offline catch-up is applied once, capped by the economy configuration.
+
+`GameManager` has an earlier script execution order than `GameScreenDirector` so the Hub exists before navigation subscribes to it.
 
 ## Scene architecture
 
-| Scene | Builder | Role |
+| Scene | Builder | Purpose |
 |---|---|---|
-| `MainMenu.unity` | `GameLauncherSceneBuilder` | Entry scene — logo + "شروع بازی" → loads GameScene |
-| `GameScene.unity` | `GameSceneBuilder` | Main scene — all panels as software screens |
-| `ShopScene.unity` | `ShopSceneBuilder` | Store — unchanged |
-| `ArmyScene.unity` | `GameLauncherSceneBuilder` | Launcher → GameScene, navigates to Army |
-| `MapScene.unity` | `GameLauncherSceneBuilder` | Launcher → GameScene, navigates to LevelMap |
+| `MainMenu.unity` | `GameLauncherSceneBuilder` | Entry scene and start button |
+| `GameScene.unity` | `GameSceneBuilder` | Main game, navigation and runtime-built screen views |
+| `ShopScene.unity` | `ShopSceneBuilder` | Persian notice; no billing connection in this phase |
+| `ArmyScene.unity` | `GameLauncherSceneBuilder` | Launcher into the Army panel |
+| `MapScene.unity` | `GameLauncherSceneBuilder` | Launcher into the Level Map panel |
 
-Navigation flows through `MainMenuController` (enum + event) and
-`GameScreenDirector` (panels + nav buttons). The store is the one exception:
-it is its own scene; the director transitions via `SceneManager.LoadScene`.
+The separate launcher buttons call `SceneBootstrapper.Begin`, which loads GameScene and sets the intended destination. The Store navigation cell saves state and loads ShopScene; its back button returns to the Kingdom panel.
 
-
-The `GameManager` owns **only** the clock and save; all logic lives in pure
-C# so it can be tested without running Unity.
-
-## Bootstrap data flow
+## Gameplay data flow
 
 ```
-manifest.json ──validated──► ContentPackManager
-                                   │
-                                   ▼
-*.json (content packs) ──► ContentLoader → GameRuntime → GameScreenHub
-                                                │
-                                ┌───────────────┼───────────────┐
-                                ▼               ▼               ▼
-                            KingdomScreen  ArmyScreen  HeroesScreen
-                                │               │               │
-                                ▼               ▼               ▼
-                          GameState (v3, atomic save, corruption backup)
-                                │
-                                ▼
-                        BattleSession → LevelMapScreen → RewardWindow
-                                │
-                                ▼
-                    ObjectivesScreen → mission claim → storage caps
+manifest.json → ContentPackManager → JSON content packs
+                                     ↓
+                                  GameRuntime
+                                     ↓
+                                  GameScreenHub
+                   ┌─────────────────┼─────────────────┐
+                   ↓                 ↓                 ↓
+              KingdomScreen      ArmyScreen         HeroesScreen
+                   ↓                 ↓                 ↓
+                         GameState (version 4 save)
+                                    ↓
+                     BattleSession → LevelMapScreen
+                                    ↓
+                    ObjectiveSystem → Missions/Achievements
+                                    ↓
+                         GameSceneRuntimeView
 ```
-
-## Key pure-logic classes
-
-| Class | File | Responsibility |
-|---|---|---|
-| `ContentPackManager` | `Game/Content/ContentPackManager.cs` | Manifest check (checksums) — never runs with corrupt packs |
-| `ContentLoader` | `Game/Content/ContentLoader.cs` | JSON → typed catalogues |
-| `GameEconomy` | `Game/GameEconomy.cs` | CanAfford/Pay/AddCapped/ProductionFor |
-| `GameState` | `Game/GameState.cs` | v3 versioned save, migration, helpers |
-| `ObjectiveSystem` | `Game/ObjectiveSystem.cs` | Pure mission/achievement progress evaluation |
-| `ObjectivesScreen` | `Game/UI/ObjectivesScreen.cs` | View-models for missions/achievements + claims |
-| `TutorialController` | `Game/UI/TutorialController.cs` | Derived tutorial step list |
-| `GameRuntime` | `Game/GameRuntime.cs` | Runtime facade + offline catch-up |
-| `BattleSession` | `Game/BattleSession.cs` | Deterministic offline battle resolution |
-| `GameScreenHub` | `Game/UI/GameScreen.cs` | One of each screen controller |
-| Screens | `Game/UI/*.cs` | Pure C# view-models + actions |
 
 ## Offline production
 
-- `GameRuntime.ApplyOfflineTicks(now)` walks `lastTickUnixSeconds` → `now`.
-- Ticks = `elapsed / productionTickSec`, capped by `maxOfflineTicks` and
-  `maxOfflineSec`.
-- Production = per-building tick × ticks, capped by storage.
-- `lastTickUnixSeconds` advances on each tick and after catch-up.
-- Result is saved so no inflation across quits.
+- `GameRuntime.ApplyOfflineTicks(now)` calculates elapsed production from `lastTickUnixSeconds`.
+- Ticks are limited by `maxOfflineTicks` and `maxOfflineSec`.
+- Every resource change is capped by the configured storage values.
+- The new total-crystal-earned counter tracks crystal grants from production, offline catch-up, stages and objective claims.
+- State is persisted locally in `Application.persistentDataPath/game_state.json`.
 
 ## Stage rewards
 
-- `LevelMapScreen.TryCompleteStage(id, resolver)` resolves a battle.
-- **Win** → stage marked complete (one-time only) → rewards granted →
-  `RewardWindowViewModel.Show(stage)` displays the outcome.
-- **Draw / Loss** → stage remains uncompleted → no reward.
-- `AlreadyCompleted` is returned on a second call → no double-grant.
+- The campaign UI resolves battles using the deterministic offline `BattleSession`.
+- A win records the stage once and grants storage-capped rewards.
+- Draws and losses do not record stage completion or award rewards.
+- The Reward panel shows the most recently completed stage and its rewards.
+- Repeating a completed stage cannot grant the same stage reward again.
 
 ## Save format and migration
 
-- `game_state.json` — versioned (v3). v1→v2 migration adds
-  `lastTickUnixSeconds`; v2→v3 migration adds claimed-mission lists and
-  the cumulative `totalCrystalEarned` baseline.
-- Corruption → corrupt-file backup, fresh state, never crash mid-game.
-- Atomic write via tmp file + rename.
+- Current save schema: **v4**.
+- v1→v2 adds offline tick bookkeeping.
+- v2→v3 adds mission/achievement claim tracking and cumulative crystal-earned state.
+- v3→v4 adds the first-install initialization flag.
+- A clean install receives configured starting resources and a level-1 keep after the content catalogues validate.
+- Existing resources, buildings, army, heroes and campaign progress are preserved by the first-install initializer.
+- Corrupt files are backed up before a fresh state is created.
 
-## What is NOT available in this sandbox
+## Verification boundary
 
-- Unity scene / prefab build (`GameSceneBuilder` — run in Unity)
-- Any UI rendering (views to be wired in-engine)
-- Any test execution (Unity Test Runner)
-- APK / device / real purchases (phases 10–11 forbidden)
+The repository has source for the builders, runtime UI, controllers and tests. The generated Unity scenes/prefabs, C# compilation, EditMode execution and APK still require Unity 6000.0.28f1 plus Android Build Support. No device or APK verification is currently claimed.
