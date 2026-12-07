@@ -287,6 +287,23 @@ namespace SimorghDominion.Tests
         }
 
         [Test]
+        public void LevelMapScreen_LaterStageRequiresPreviousStage()
+        {
+            var runtime = FakeRuntimeWithDefaults();
+            var screen = new LevelMapScreen(runtime);
+            var resolver = new FakeResolver(BattleOutcome.Win);
+
+            Assert.IsTrue(screen.IsUnlocked("stage_1"));
+            Assert.IsFalse(screen.IsUnlocked("stage_2"));
+            Assert.AreEqual(StageOutcomeResult.Locked, screen.TryCompleteStage("stage_2", resolver));
+            Assert.IsFalse(GameState.StageCompleted("stage_2"));
+
+            Assert.AreEqual(StageOutcomeResult.Win, screen.TryCompleteStage("stage_1", resolver));
+            Assert.IsTrue(screen.IsUnlocked("stage_2"));
+            Assert.AreEqual(StageOutcomeResult.Win, screen.TryCompleteStage("stage_2", resolver));
+        }
+
+        [Test]
         public void LevelMapScreen_SnapshotHasSixStages()
         {
             var runtime = FakeRuntimeWithDefaults();
