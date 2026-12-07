@@ -162,7 +162,7 @@ namespace SimorghDominion.Game.UI
         {
             foreach (var vm in _manager.Hub.Army.BuildAll())
             {
-                string details = $"تعداد: {vm.Count}  •  سطح: {vm.Level}\nسلامتی: {vm.Health}  •  حمله: {vm.Attack}\nتوانایی: {vm.Ability}\nهزینه هر سرباز: {vm.CostPerUnit}";
+                string details = $"تعداد: {vm.Count}  •  سطح: {vm.Level}\nظرفیت ارتش: {GameState.ArmyTotal()}/{_manager.Hub.Army.ArmyCapacity}\nسلامتی: {vm.Health}  •  حمله: {vm.Attack}\nتوانایی: {vm.Ability}\nهزینه هر سرباز: {vm.CostPerUnit}";
                 bool canTrain = _manager.Hub.Army.CanTrain(vm.Id, vm.Level, 1);
                 AddCard(content, vm.NameFa, details, "آموزش یک سرباز",
                     () =>
@@ -180,7 +180,7 @@ namespace SimorghDominion.Game.UI
             {
                 int targetLevel = vm.Level <= 0 ? 1 : vm.Level + 1;
                 string status = vm.Unlocked ? $"سطح {vm.Level}" : "استخدام نشده";
-                string details = $"{status}  •  سلامتی: {vm.Health}  •  حمله: {vm.Attack}\nتوانایی: {vm.Ability}\nهزینه مرحله بعد: {vm.CostLabel}";
+                string details = $"{status}  •  سلامتی: {vm.Health}  •  حمله: {vm.Attack}\nظرفیت قهرمانان: {GameState.Data.heroes.Count(h => h.unlocked)}/{_manager.Hub.Heroes.HeroCapacity}\nتوانایی: {vm.Ability}\nهزینه مرحله بعد: {vm.CostLabel}";
                 bool canRecruit = _manager.Hub.Heroes.CanRecruit(vm.Id, targetLevel);
                 AddCard(content, vm.NameFa, details,
                     vm.Unlocked ? "ارتقای قهرمان" : "استخدام قهرمان",
