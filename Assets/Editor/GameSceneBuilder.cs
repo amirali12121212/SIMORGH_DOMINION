@@ -230,6 +230,10 @@ namespace SimorghDominion.Editor
             SetProperty(director, "_screenRoot", screenRoot.transform);
             SetProperty(director, "_navRoot", nav.transform);
 
+            // Runtime-built panels bind the existing pure gameplay controllers.
+            var runtimeView = root.AddComponent<SimorghDominion.Game.UI.GameSceneRuntimeView>();
+            AssignArtSprites(runtimeView);
+
             // ---- Save scene ----
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
@@ -244,6 +248,52 @@ namespace SimorghDominion.Editor
         }
 
         // ---------------- Helpers ----------------
+
+        private static void AssignArtSprites(SimorghDominion.Game.UI.GameSceneRuntimeView target)
+        {
+            var sprites = new List<Sprite>();
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Art" }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (importer == null) continue;
+
+                bool changed = false;
+                if (importer.textureType != TextureImporterType.Sprite)
+                {
+                    importer.textureType = TextureImporterType.Sprite;
+                    importer.spriteImportMode = SpriteImportMode.Single;
+                    changed = true;
+                }
+                if (!importer.alphaIsTransparency) { importer.alphaIsTransparency = true; changed = true; }
+                if (importer.mipmapEnabled) { importer.mipmapEnabled = false; changed = true; }
+                if (importer.isReadable) { importer.isReadable = false; changed = true; }
+                if (importer.maxTextureSize != 2048) { importer.maxTextureSize = 2048; changed = true; }
+                if (importer.textureCompression != TextureImporterCompression.Compressed)
+                {
+                    importer.textureCompression = TextureImporterCompression.Compressed;
+                    importer.compressionQuality = 80;
+                    changed = true;
+                }
+                if (changed) importer.SaveAndReimport();
+
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                if (sprite != null) sprites.Add(sprite);
+            }
+
+            var serialized = new SerializedObject(target);
+            var art = serialized.FindProperty("_artSprites");
+            if (art == null)
+            {
+                Debug.LogWarning("[GameSceneBuilder] _artSprites field was not found on GameSceneRuntimeView.");
+                return;
+            }
+
+            art.arraySize = sprites.Count;
+            for (int i = 0; i < sprites.Count; i++)
+                art.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
+            serialized.ApplyModifiedProperties();
+        }
 
         private static void SetProperty(UnityEngine.Object target, string property, UnityEngine.Object value)
         {
