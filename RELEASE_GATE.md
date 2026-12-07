@@ -38,7 +38,7 @@ This document distinguishes source code and static checks from assets that still
 
 - No `.unity` scene files, `.prefab` files or Unity-generated `.meta` files have been produced in this repository yet. The builder scripts exist but must run inside Unity.
 - Unity C# compilation has not been run here.
-- The 49 default EditMode tests are authored but have not been executed in Unity.
+- The 50 default EditMode tests are authored but have not been executed in Unity.
 - No APK or AAB has been created; no Android device test has been performed.
 - The expected Persian SDF font asset is not committed; RTLTMPro is wired but the final glyph atlas and rendered output must be verified.
 - Only 27 art PNGs exist. Sengir and Mina still share the Simorgh portrait. Interface, visual effects and additional environment artwork are incomplete.
