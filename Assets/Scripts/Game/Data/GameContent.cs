@@ -279,7 +279,6 @@ namespace SimorghDominion.Game.Data
     // ---- Content packs -------------------------------------------------------
 
     [Serializable]
-    [Serializable]
     public class ChecksumEntry
     {
         public string section;
