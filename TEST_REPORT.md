@@ -1,155 +1,86 @@
 # TEST REPORT — SIMORGH DOMINION
 
-**Date:** 2026-12-05 (updated) — mission/achievement/tutorial systems added
-**Branch:** `arena/781cb1a9-simorgh-dominion`
-**Verdict: NOT TESTED ON DEVICE — do not ship until the checklist below is completed on real hardware.**
+**Updated:** 2026-12-07  
+**Working branch:** `agent/unity-readiness-fixes`  
+**Unity target:** 6000.0.28f1  
+**Scope:** Offline gameplay phase; in-app purchases deferred.
 
-This report is honest and explicit: this session had **no Unity editor, no
-Android SDK, no Bazaar console access, and no test device**. Everything below
-that is marked ⚠️ is *not yet verified*.
+## 1. Automated GitHub validation
 
----
+Latest confirmed successful static workflow run used during this report:
 
-## 1. What was actually executed in this session
+- Run: https://github.com/amirali12121212/SIMORGH_DOMINION/actions/runs/47812636749
+- Job: `validate-game-content`
+- Result: **SUCCESS**
 
-| Check | Tool | Result |
+Completed workflow steps:
+- Validate Unity project structure and wiring
+- Check art pack manifest
+- Validate store catalogue
+- Validate game content packs
+- Validate content pack manifest
+- Validate documentation file presence
+
+These are repository/static checks only. They do **not** invoke the Unity Editor, compile C#, run Unity Test Runner, generate scenes/prefabs or produce an APK.
+
+## 2. Authored Unity EditMode tests
+
+| Test file | Authored tests | Current status |
+|---|---:|---|
+| `GameLogicTests.cs` | 15 | Not run in Unity |
+| `GameScreensTests.cs` | 20 | Not run in Unity |
+| `ObjectiveTests.cs` | 15 | Not run in Unity |
+| **Default gameplay suite** | **50** | **Not run in Unity** |
+| `PurchaseFlowTests.cs` | 26 | IAP-gated; not run |
+| `StoreSystemTests.cs` | 13 | IAP-gated; not run |
+| **Deferred billing suite** | **39** | Intentionally excluded from current phase |
+
+The 50 default tests cover game logic, first-install initialization, save migration, settings, building/army/hero flows, slot limits, campaign progression, sequential stage locks, offline production, missions, achievements and tutorial logic. They are source files only until executed by Unity Test Runner.
+
+The 39 payment/store tests are wrapped in `SIMORGH_BAZAAR_IAP`. Do not define that symbol in the offline gameplay phase.
+
+## 3. Source changes included in the working branch
+
+- Fixed launcher title variable shadowing that prevented a valid text assignment.
+- Wired launcher start buttons to the scene transition method and added EventSystems to generated scenes.
+- Removed a duplicate `[Serializable]` attribute.
+- Added first-install initialization and save schema v4 migration; existing resources and progress are preserved.
+- Added the runtime UI adapter and hooked the main gameplay panels to the screen controllers.
+- Enforced barracks capacity for army training and hero-shrine capacity for new hero recruitment.
+- Enforced sequential campaign-stage unlocking in the controller itself, not just by disabling a UI button.
+- Added an offline-only shop page; billing code and billing tests are compile-gated.
+- Added Unity package/assembly definitions, Sprite import settings and Android build configuration.
+- Added RTLTMPro v4.0.0 for Persian text processing and a documented SDF-font setup path.
+
+## 4. Not yet executed or produced
+
+| Check or artifact | Status | Requirement |
 |---|---|---|
-| Catalogue consistency (CSV vs C# catalogue) | `python3 tools/check_catalogue.py` | ✅ **PASS** — 15 crystal packs, amounts match, all marked unregistered |
-| Brace/paren balance of every C# file | custom scanner | ✅ **PASS** — 37 C# files, all balanced (not a compile) |
-| Art manifest (`tools/scan_art.py`) | run | ✅ **PASS** — 27 assets scanned; manifest in `ART_PIPELINE.md` is fresh |
-| Game content packs (buildings/resources/units/heroes/stages/economy/missions/achievements) | `python3 tools/validate_content.py` | ✅ **PASS** — 8 JSON packs validated: ids, levels, resources, art references, stage progression, objective kinds/thresholds/rewards |
-| Content manifest validation | `python3 tools/check_manifest.py` | ✅ **PASS** — v2 manifest, 8 sections, sha256 checksums match |
-| Content manifest re-sync tool | `python3 tools/update_content_manifest.py` | ✅ **PASS** — regenerated after JSON edits; checksums re-verified |
-| Art wiring (buildings/units → art) | content rewired + revalidated | ✅ **PASS** — woodmill→lumber mill, quarry→iron mine, goldvault→gold mine, heroshrine→temple, foot→spearman, knight→heavy guard |
-| CI content-gate (`.github/workflows/validate_content.yml`) | file present, runs `validate_content.py` + `check_manifest.py` | ✅ **PRESENT** — not run in this sandbox |
-| Editor script, runtime views, tests | (static review only) | ⚠️ **NOT RUN** — Unity unavailable |
-| Game state save/load (v3 migration) | (static review only) | ⚠️ **NOT RUN** — needs Unity Test Runner |
-| EditMode tests (84 total: 13 logic + 17 screens + 26 purchase + 13 store + **15 objectives**) | (static review only) | ⚠️ **NOT RUN** — needs Unity Test Runner |
+| Unity C# compile | Not run | Unity 6000.0.28f1 Editor |
+| Runtime Play Mode | Not run | Unity Editor |
+| 50 default EditMode tests | Not run | Unity Test Runner |
+| Generated scenes | Not present | Run scene builders in Unity |
+| Generated prefabs | Not present | Run prefab builder in Unity |
+| Unity `.meta` files | Not present | Unity asset import |
+| Persian SDF font asset | Not present | Generate from a licensed font in TMP Font Asset Creator |
+| RTL visual verification | Not run | Unity Editor + Android device |
+| Android APK/AAB | Not produced | Unity Android Build Support |
+| Device/performance test | Not run | Real Android device |
 
-## 2. What is NOT done / NOT verified (honest list)
+## 5. Content limitations
 
-| Item | Status | Why |
-|---|---|---|
-| Unity compile (all 37 C# files) | ⚠️ Not compiled | No Unity editor in this sandbox |
-| Game content packs actually loaded in-engine | ⚠️ Not run | Needs Unity Resources path + scene |
-| Content loaded by ContentPackManager at boot | ⚠️ Not run | Needs Unity |
-| 84 EditMode tests run (incl. 15 objective tests: snapshot math, one-time claims, storage-capped rewards, v2→v3/v1→v3 migration, tutorial derivation, screen claims) | ⚠️ Not run | Needs Unity Test Runner |
-| GameScene built by GameSceneBuilder (nav now 9-cell, dynamic cell sizing) | ⚠️ **NOT RUN** | Needs Unity Editor |
-| Launcher scenes built by GameLauncherSceneBuilder | ⚠️ **NOT RUN** | Needs Unity Editor; **not built yet** |
-| Prefabs built by GamePrefabFactory | ⚠️ **NOT RUN** | Needs Unity Editor; **not built yet** |
-| Missions/Achievements/Tutorial views wired (only placeholder shells in panels) | ⚠️ **NOT RUN** | Placeholder shells exist in the builder; full UGUI bindings remain in-engine work |
-| IAP hardening pass | ⚠️ **NOT RUN** | Static review only; no Unity; no SDK compile |
-| Real Bazaar purchase (valid/cancelled/failed) | ❌ **Not attempted** — by design, never during development | Financial transactions must not be run in dev |
-| APK build | ⚠️ Not built | No Android toolchain in sandbox |
-| RTL/Persian rendering | ⚠️ Not verified in-engine | No editor |
-| Art: hero portraits for sengir/mina (2 of 3 heroes share the simorgh portrait) | ❌ **NOT GENERATED** | generation budget exhausted; wiring documented |
-| Art: remaining environment/interface/effects art | ❌ **PARTIAL** | 27 original PNGs ship; the planned side-art set is not complete |
-| Scenes/prefabs materialized (MainMenu/GameScene/ShopScene/ArmyScene/MapScene + prefabs) | ❌ **NOT BUILT** | No scene/prefab files exist — all builders are code only |
+- 27 PNG art files are present in the repository.
+- Sengir and Mina still use the Simorgh portrait; separate portraits remain to be created.
+- Interface details, visual effects and additional environment art are incomplete.
+- Audio preferences persist, but no music or sound-effect assets or playback components are included.
+- The SDF font asset is documented but not committed; the RTLTMPro code path is integrated, but final glyph coverage and mixed-direction rendering must be checked visually.
 
-## 3. Planned — required before shipping (on a real device)
+## 6. Android build configuration
 
-Run in a real Unity 6000 project against a **test Bazaar app** (and the official
-Bazaar testing flow — `https://github.com/cafebazaar/PoolakeyUnitySdk` wiki).
-No real financial transactions: use the Bazaar **test app** and a Bazaar
-testing account (never a real wallet).
+The editor configurator sets portrait orientation, minimum API 26, target API 35, ARM64 and IL2CPP for the project's Unity version. A unique Android Application Identifier must be set manually. This configuration helper does not create an APK.
 
-- [ ] Connect: `await Connect()` → expect `Status.Success`.
-- [ ] SKU details: 15 crystal products → expect real `price` (`isAvailable`
-      is NOT parsed by the SDK — displayed as `true`, not a verified signal).
-- [ ] Purchase (test/sandbox): expect grant + journal + Consume. Confirm
-      **no double grant** on callback duplication.
-- [ ] Cancelled purchase: user cancels → no grant; card stays purchasable.
-- [ ] Failed purchase (e.g. offline): SDK Failure → no grant; UI shows message.
-- [ ] Duplicate callback attempt: inject/idempotent — journal prevents duplicate grant.
-- [ ] Consumable handling: after grant → Consume → journal marked Consumed.
-- [ ] Permanent ownership: (future category) → survive app restart.
-- [ ] Restart: journal re-loads; outstanding consumables retry Consume.
-- [ ] Offline gameplay: game works without Bazaar; purchase button shows
-      "not connected" state.
-- [ ] Restoration: `GetPurchases()` on startup restores permanent ownership;
-      consumable crystals are **not** re-granted (they're consumed).
-- [ ] Disconnect handling on `OnApplicationQuit`.
-- [ ] Persistence after app restart — crystal balance preserved.
-- [ ] Confirm: no card/CVV/PIN/OTP/bank password requests anywhere; the only
-      payment UI is Bazaar's official one.
+## 7. Verdict
 
-## 4a. IAP status after the hardening pass (updated 2026-12-05)
+**Static repository checks pass. The game is not yet a verified Unity build and is not release-ready.**
 
-**What is built (code, not executed):**
-- The official SDK 2.1.1 surface is wrapped by `BazaarIapManager`
-  (implements the internal `IBazaarBridge` seam for isolated unit tests).
-- The purchase flow routes every SDK call through that seam.
-- Atomic-ish writes for save + journal (`SafeAtomicFile`): temp file +
-  `File.Move` rename (best-effort atomic on the target platform) with a
-  `File.Copy` fallback that is **best-effort, not guaranteed atomic**;
-  corrupt-file recovery at load time.
-- `GrantCrystalsIfNotGranted` with `LastGrantedOrderId` — the save-level
-  crash-window guard for crystal grants.
-- No double-consume: the consume branch skips already-consumed entries.
-- **Build-time registration** — `ProductCatalogue.BuildTimeConfirmedProductIds`
-  ships in the APK; the local save registration path is dev/test-only and is
-  never relied on for shipping. After a clean install with an empty local
-  save, no product is purchasable — nothing is fabricated.
-- **Single shared connection** — `PurchaseExecutor.EnsureConnectionAsync()`
-  memoizes one in-flight SDK connect per executor instance; purchase,
-  price refresh, and restore all share it. Failure resets the task so the
-  next caller retries. No parallel duplicate connections.
-- **Lifecycle ordering** — connect → connection status must be `Success` →
-  restore → SKU details fetched (prices). UI renders immediately and stays
-  usable offline; store ops never touch the bridge without a successful
-  connection.
-- **Strict purchase-result validation** — SDK result `Success` +
-  `purchaseState == Purchased` (purchase path) + `productId` == requested +
-  `orderId` non-empty + `purchaseToken` non-empty +
-  `packageName == Application.identifier`. Any failure → no grant, no
-  journal write; restore path applies the same checks with the state check
-  skipped (the SDK 2.1.1 never parses `purchaseState` on GetPurchases).
-- **Restore safety** — `RestorePurchasesAsync()` checks the actual
-  `ConnectAsync` result status before any query; `GetPurchasesAsync`
-  exceptions and non-success results are handled; outstanding journal entries
-  are preserved for safe retry (never dropped).
-- **Idempotency** — journal per orderId, single grant, PermanentOwnership
-  idempotent; restore-path grants use the order-id guard and are never
-  duplicated; failed consumes are retried without double-grant.
-
-**What is NOT done (the honest list):**
-- The SDK is not imported in this repo. Nothing compiles; the game must never
-  be shipped until the SDK package is installed and the purchase flow is
-  exercised on-device (see §3).
-- `PurchaseFlowTests.cs` (26 tests, including 13 new isolation tests) /
-  `StoreSystemTests.cs` (14) are authored but have never run — they require
-  Unity + the SDK.
-- `SKUDetails` construction cannot be simulated in isolation tests (the SDK's
-  `SKUDetails` has no parameterless ctor); the SKU/refresh tests assert
-  call-counts and ordering, not price-rendering. Price display remains
-  unverified until the SDK is imported.
-- The build-time confirmed product list ships **empty** (nothing is confirmed
-  in Bazaar yet) — the store must display every pack as unavailable until a
-  developer confirms ids and adds them to
-  `ProductCatalogue.BuildTimeConfirmedProductIds`.
-
-## 4. Known limitations (by design)
-
-- **Consumable crystal packs cannot be restored after local data is erased.**
-  The SDK reports consumed purchases as `Consumed`; balances live in local
-  JSON. See `PURCHASE_FLOW.md` §4.
-- **Draft products** (`res_*`, `builder_*`, `hero_*`, `skin_*`, `unlock_*`,
-  `bundle_*`) cannot be purchased by design — they are catalogue direction
-  only until registered.
-- **Prices** are fetched live from the SDK (`GetSkuDetails`). They are not
-  stored in the game or this repository. (Never invent a price.)
-- **The RSA public key** is a documented placeholder. Until it is filled in
-  from the Bazaar developer panel, purchases are refused and Connect is
-  reported as unconfigured. This is intentional, not a bug.
-- **No APK** was produced. The build must happen on a machine with Unity and
-  an Android SDK.
-
-## 5. Security notes
-
-- No bank card numbers, CVV2, PINs, OTPs or banking passwords are requested or
-  stored anywhere in this project. No custom credit-card form exists.
-- `SecurityCheck.Enable()` is the only accepted configuration path.
-  `SecurityCheck.Disable()` is not used (it is reserved for Bazaar's REST API,
-  which this project does not use).
-- RSA public key: designed to ship in the client (public). It is not in this
-  repository — the placeholder must not be shipped.
+The next acceptance gates are: generate scenes/prefabs in Unity, create the Persian SDF font asset, compile successfully, run the 50 default EditMode tests, verify the game in Play Mode, complete the remaining art/audio and test a debug APK on a real Android device. The payment integration remains intentionally deferred.
