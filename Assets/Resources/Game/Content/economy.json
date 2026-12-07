@@ -1,0 +1,18 @@
+{
+  "description": "Economy rules — balance constants. No inflation: production capped by storage. Offline-friendly: progress derived from real time with a cap.",
+  "economy": {
+    "productionTickSec": 10,
+    "maxOfflineTicks": 12,
+    "maxOfflineSec": 120,
+    "noInflation": true,
+    "storageCaps": { "gold": 5000, "wood": 10000, "stone": 10000, "crystal": 50000 },
+    "startingResources": { "gold": 200, "wood": 500, "stone": 300, "crystal": 0 },
+    "productionScale": [
+      { "level": 1, "scale": 1.0 },
+      { "level": 2, "scale": 1.6 },
+      { "level": 3, "scale": 2.3 }
+    ],
+    "freeProgress": true,
+    "notes": "Player can progress without any paid purchases. Paid store contents only speed up non-strategic goals."
+  }
+}

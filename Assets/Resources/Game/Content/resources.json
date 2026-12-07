@@ -1,0 +1,42 @@
+{
+  "description": "Resource catalogue — methods of production, consumption, capacity. No inflation: production capped by storage.",
+  "resources": [
+    {
+      "id": "gold",
+      "nameFa": "طلا",
+      "nameEn": "Gold",
+      "icon": "icon_coin",
+      "max": 5000,
+      "starting": 200,
+      "description": "روش تولید: صندوق طلا و پاداش مراحل. روش مصرف: ساخت و ارتقای ساختمان‌ها، آموزش نیروها، رفع قهرمان."
+    },
+    {
+      "id": "wood",
+      "nameFa": "چوب",
+      "nameEn": "Wood",
+      "icon": "icon_iron",
+      "max": 10000,
+      "starting": 500,
+      "description": "روش تولید: کارخانه چوب. روش مصرف: ساختمان‌ها و ارتقاها."
+    },
+    {
+      "id": "stone",
+      "nameFa": "سنگ",
+      "nameEn": "Stone",
+      "icon": "icon_iron",
+      "max": 10000,
+      "starting": 300,
+      "description": "روش تولید: سنگ‌بُن. روش مصرف: دیوار، دروازه‌ها و ارتقای دفاعی."
+    },
+    {
+      "id": "crystal",
+      "nameFa": "کریستال",
+      "nameEn": "Crystal",
+      "icon": "icon_crystal",
+      "max": 50000,
+      "starting": 0,
+      "price": 10000,
+      "description": "روش تولید: معدن کوچک کریستال. روش مصرف: قهرمانان، پوسته‌های تزئینی، باز کردن مراحل ویژه. فروشگاه فقط از طریق پرداخت رسمی."
+    }
+  ]
+}

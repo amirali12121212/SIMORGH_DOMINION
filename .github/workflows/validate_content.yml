@@ -1,0 +1,31 @@
+name: Validate game content
+
+on:
+  push:
+    branches: ["main", "arena/**"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  validate-game-content:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check art pack manifest
+        run: python3 tools/scan_art.py
+
+      - name: Validate store catalogue
+        run: python3 tools/check_catalogue.py
+
+      - name: Validate game content packs
+        run: python3 tools/validate_content.py
+
+      - name: Validate content pack manifest
+        run: python3 tools/check_manifest.py
+
+      - name: Validate docs (existence check)
+        run: |
+          for f in README.md BAZAAR_IAP_SETUP.md STORE_CATALOGUE.md PURCHASE_FLOW.md SETUP_GUIDE.md TEST_REPORT.md ART_PIPELINE.md docs/GAME_DESIGN.md docs/catalogue/store_products.csv; do
+            test -f "$f" && echo "OK $f" || { echo "MISSING $f"; exit 1; }
+          done

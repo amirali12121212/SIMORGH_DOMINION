@@ -1,0 +1,85 @@
+{
+  "description": "Campaign stages — offline AI enemies, difficulty, rewards. Original story for this project.",
+  "stages": [
+    {
+      "id": "stage_1",
+      "nameFa": "قلعه مرزهای شرق",
+      "nameEn": "Eastern Border Keep",
+      "difficulty": 1,
+      "enemyStrength": 1.0,
+      "rewards": { "gold": 120, "wood": 80, "stone": 60, "crystal": 0 },
+      "enemies": [
+        { "unitId": "foot", "level": 1, "count": 3 }
+      ],
+      "description": "مرحله اول؛ قلمرو را بسازید و اولین پیروزی را کسب کنید."
+    },
+    {
+      "id": "stage_2",
+      "nameFa": "دره گرگ",
+      "nameEn": "Wolf Valley",
+      "difficulty": 2,
+      "enemyStrength": 1.25,
+      "rewards": { "gold": 200, "wood": 120, "stone": 100, "crystal": 0 },
+      "enemies": [
+        { "unitId": "foot", "level": 2, "count": 4 },
+        { "unitId": "archer", "level": 1, "count": 2 }
+      ],
+      "description": "جنگید با استعمار گرگ‌ها و قوی‌تر کردن ارتش."
+    },
+    {
+      "id": "stage_3",
+      "nameFa": "کوه خاکستری",
+      "nameEn": "Ashen Mountain",
+      "difficulty": 3,
+      "enemyStrength": 1.5,
+      "rewards": { "gold": 320, "wood": 200, "stone": 160, "crystal": 10 },
+      "enemies": [
+        { "unitId": "foot", "level": 2, "count": 4 },
+        { "unitId": "archer", "level": 2, "count": 3 }
+      ],
+      "description": "پهلوانان دشمن از سنگ کوهی هجوم آورده‌اند."
+    },
+    {
+      "id": "stage_4",
+      "nameFa": "شهر راهزنان",
+      "nameEn": "Raiders' City",
+      "difficulty": 4,
+      "enemyStrength": 1.9,
+      "rewards": { "gold": 450, "wood": 300, "stone": 250, "crystal": 25 },
+      "enemies": [
+        { "unitId": "foot", "level": 3, "count": 4 },
+        { "unitId": "archer", "level": 3, "count": 3 },
+        { "unitId": "knight", "level": 1, "count": 2 }
+      ],
+      "description": "शहर راهزنان؛ اینجا شوالیه‌ها مهم‌اند."
+    },
+    {
+      "id": "stage_5",
+      "nameFa": "قلعه سیمرغ",
+      "nameEn": "Simorgh Fortress",
+      "difficulty": 5,
+      "enemyStrength": 2.4,
+      "rewards": { "gold": 600, "wood": 450, "stone": 350, "crystal": 50 },
+      "enemies": [
+        { "unitId": "foot", "level": 3, "count": 6 },
+        { "unitId": "archer", "level": 3, "count": 4 },
+        { "unitId": "knight", "level": 2, "count": 3 }
+      ],
+      "description": "قلعه سیمرغ؛ قهرمانان باید با هم مبارزه کنند."
+    },
+    {
+      "id": "stage_6",
+      "nameFa": "قلعه خورشید",
+      "nameEn": "Sun Keep",
+      "difficulty": 6,
+      "enemyStrength": 3.0,
+      "rewards": { "gold": 1000, "wood": 800, "stone": 600, "crystal": 100 },
+      "enemies": [
+        { "unitId": "foot", "level": 3, "count": 8 },
+        { "unitId": "archer", "level": 3, "count": 6 },
+        { "unitId": "knight", "level": 3, "count": 4 }
+      ],
+      "description": "نبرد نهایی. اگر قلمرو به آنجا برسد، پایان ماجراست."
+    }
+  ]
+}

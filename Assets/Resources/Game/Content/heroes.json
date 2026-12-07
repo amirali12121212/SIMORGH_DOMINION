@@ -1,0 +1,56 @@
+{
+  "description": "Heroes in the original kingdom. Each hero has a unique ability. Original design for this project — no external IP.",
+  "heroes": [
+    {
+      "id": "simorgh",
+      "nameFa": "سیمرغ",
+      "nameEn": "Simorgh Warrior",
+      "image": "hero_simorgh_portrait",
+      "cost": { "gold": 300, "crystal": 0 },
+      "health": 400,
+      "attack": 55,
+      "speed": 1.1,
+      "targeting": "front",
+      "ability": "ضربه سیمرغ: به نخستین خطی دشمن آسیب سنگین می‌رساند.",
+      "levels": [
+        { "level": 1, "health": 400, "attack": 55, "speed": 1.1, "cost": { "gold": 300, "crystal": 0 } },
+        { "level": 2, "health": 600, "attack": 85, "speed": 1.15, "cost": { "gold": 700, "crystal": 0 } },
+        { "level": 3, "health": 900, "attack": 130, "speed": 1.2, "cost": { "gold": 1600, "crystal": 30 } }
+      ]
+    },
+    {
+      "id": "sengir",
+      "nameFa": "سنگیر",
+      "nameEn": "Stonewarden",
+      "image": "hero_simorgh_portrait",
+      "cost": { "gold": 350, "crystal": 10 },
+      "health": 550,
+      "attack": 40,
+      "speed": 0.9,
+      "targeting": "front",
+      "ability": "حائل سنگ: نفوذ دشمن را کند می‌کند و سنگر می‌سازد.",
+      "levels": [
+        { "level": 1, "health": 550, "attack": 40, "speed": 0.9, "cost": { "gold": 350, "crystal": 10 } },
+        { "level": 2, "health": 820, "attack": 60, "speed": 0.95, "cost": { "gold": 800, "crystal": 25 } },
+        { "level": 3, "health": 1200, "attack": 95, "speed": 1.0, "cost": { "gold": 1800, "crystal": 60 } }
+      ]
+    },
+    {
+      "id": "mina",
+      "nameFa": "مینا",
+      "nameEn": "Moon Scout",
+      "image": "hero_simorgh_portrait",
+      "cost": { "gold": 400, "crystal": 20 },
+      "health": 320,
+      "attack": 65,
+      "speed": 1.5,
+      "targeting": "backline",
+      "ability": "چکش ماه: حمله سریع به آخرین خط دشمن.",
+      "levels": [
+        { "level": 1, "health": 320, "attack": 65, "speed": 1.5, "cost": { "gold": 400, "crystal": 20 } },
+        { "level": 2, "health": 470, "attack": 95, "speed": 1.6, "cost": { "gold": 900, "crystal": 45 } },
+        { "level": 3, "health": 680, "attack": 140, "speed": 1.75, "cost": { "gold": 2000, "crystal": 100 } }
+      ]
+    }
+  ]
+}
