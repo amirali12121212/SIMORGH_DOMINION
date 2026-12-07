@@ -3,7 +3,8 @@
   "rootNamespace": "SimorghDominion",
   "references": [
     "Unity.TextMeshPro",
-    "UnityEngine.UI"
+    "UnityEngine.UI",
+    "RTLTMPro"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
