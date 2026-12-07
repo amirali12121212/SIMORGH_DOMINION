@@ -245,46 +245,58 @@ namespace SimorghDominion.Game.UI
         private void RenderSettings(Transform content)
         {
             var settings = _manager.Hub.Settings.Get();
-            AddCard(content, "تنظیمات صدا",
-                $"افکت‌های صوتی: {(settings.sfxEnabled ? "روشن" : "خاموش")}\nموسیقی: {(settings.musicEnabled ? "روشن" : "خاموش")}",
-                "تغییر وضعیت صدا",
+            AddCard(content, "افکت‌های صوتی",
+                $"وضعیت: {(settings.sfxEnabled ? "روشن" : "خاموش")}",
+                settings.sfxEnabled ? "خاموش کردن افکت‌ها" : "روشن کردن افکت‌ها",
                 () =>
                 {
                     _manager.Hub.Settings.SetSfxEnabled(!settings.sfxEnabled);
-                    _manager.Hub.Settings.SetMusicEnabled(!settings.musicEnabled);
-                    RefreshAfterAction("تنظیمات صدا ذخیره شد.");
+                    RefreshAfterAction("تنظیمات افکت‌های صوتی ذخیره شد.");
                 }, null);
 
-            var card = AddCard(content, "بلندی صدا",
-                $"میزان صدا: {_manager.Hub.Settings.VolumeLabel}",
-                null, null, null);
-            var sliderGo = new GameObject("VolumeSlider", typeof(RectTransform), typeof(Slider));
-            sliderGo.transform.SetParent(card.transform, false);
-            var sliderRt = sliderGo.GetComponent<RectTransform>();
-            sliderRt.anchorMin = new Vector2(0.08f, 0.05f);
-            sliderRt.anchorMax = new Vector2(0.92f, 0.24f);
-            sliderRt.offsetMin = Vector2.zero;
-            sliderRt.offsetMax = Vector2.zero;
-            var slider = sliderGo.GetComponent<Slider>();
-            slider.minValue = 0f;
-            slider.maxValue = 1f;
-            slider.value = settings.masterVolume;
-            slider.onValueChanged.AddListener(value =>
-            {
-                _manager.Hub.Settings.SetVolume(value);
-                _notice = $"میزان صدا روی {(value * 100f):0}% تنظیم شد.";
-            });
+            AddCard(content, "موسیقی پس‌زمینه",
+                $"وضعیت: {(settings.musicEnabled ? "روشن" : "خاموش")}",
+                settings.musicEnabled ? "خاموش کردن موسیقی" : "روشن کردن موسیقی",
+                () =>
+                {
+                    _manager.Hub.Settings.SetMusicEnabled(!settings.musicEnabled);
+                    RefreshAfterAction("تنظیمات موسیقی ذخیره شد.");
+                }, null);
+
+            AddCard(content, "بلندی صدا",
+                $"میزان صدای اصلی: {(settings.masterVolume * 100f):0} درصد",
+                "کاهش ۱۰ درصد",
+                () =>
+                {
+                    float value = Mathf.Clamp(settings.masterVolume - 0.1f, 0f, 1f);
+                    _manager.Hub.Settings.SetVolume(value);
+                    AudioListener.volume = value;
+                    RefreshAfterAction($"بلندی صدا روی {value * 100f:0} درصد قرار گرفت.");
+                }, null);
+
+            AddCard(content, "بلندی صدا",
+                $"میزان صدای اصلی: {(settings.masterVolume * 100f):0} درصد",
+                "افزایش ۱۰ درصد",
+                () =>
+                {
+                    float value = Mathf.Clamp(settings.masterVolume + 0.1f, 0f, 1f);
+                    _manager.Hub.Settings.SetVolume(value);
+                    AudioListener.volume = value;
+                    RefreshAfterAction($"بلندی صدا روی {value * 100f:0} درصد قرار گرفت.");
+                }, null);
 
             AddCard(content, "بازنشانی تنظیمات",
-                "تنظیمات صدا به حالت پیش‌فرض برمی‌گردد.",
+                "تنظیمات ذخیره‌شده به حالت پیش‌فرض برمی‌گردد.",
                 "بازنشانی", () =>
                 {
                     _manager.Hub.Settings.ResetToDefaults();
+                    AudioListener.volume = GameState.Data.settings.masterVolume;
                     RefreshAfterAction("تنظیمات به حالت پیش‌فرض بازگشت.");
                 }, null);
+
             AddCard(content, "آموزش اولیه",
                 $"{_manager.Hub.Tutorial.CompletedCount()} از {_manager.Hub.Tutorial.TotalCount()} گام تکمیل شده",
-                "مشاهده گام‌ها", () => _manager.Hub.MainMenu.Show(GameScreen.Achievements), null);
+                null, null, null);
             foreach (var step in _manager.Hub.Tutorial.BuildAll())
             {
                 AddCard(content, step.NameFa,
@@ -362,7 +374,7 @@ namespace SimorghDominion.Game.UI
         private static void Clear(Transform content)
         {
             for (int i = content.childCount - 1; i >= 0; i--)
-                Destroy(content.GetChild(i).gameObject);
+                UnityEngine.Object.Destroy(content.GetChild(i).gameObject);
         }
 
         private GameObject AddCard(Transform parent, string title, string details,
