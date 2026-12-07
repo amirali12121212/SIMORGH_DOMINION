@@ -59,7 +59,7 @@ GitHub Actions runs the static checks on pushes and pull requests. These checks 
 ## Known remaining work
 
 - Execute the scene and prefab builders in Unity; commit the generated `.unity`, `.prefab` and Unity-generated `.meta` files after inspection.
-- Compile all runtime and editor assemblies and run the 49 default non-IAP EditMode tests with Unity Test Runner. The 39 billing/store tests are intentionally gated for the later payment phase.
+- Compile all runtime and editor assemblies and run the 50 default non-IAP EditMode tests with Unity Test Runner. The 39 billing/store tests are intentionally gated for the later payment phase.
 - Test first install, saves, offline catch-up, navigation, building, army capacity, hero slots, battles and one-time rewards.
 - Verify RTL glyph shaping, font coverage, Persian/Latin mixed strings, screen scaling and touch input in Unity and on a real Android device.
 - Complete the artwork: Sengir and Mina still share the Simorgh portrait. Interface, visual effects, additional environment details and audio assets are not a complete production set.
