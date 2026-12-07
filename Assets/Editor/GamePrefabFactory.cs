@@ -28,6 +28,11 @@ namespace SimorghDominion.Editor
         [MenuItem("Simorgh Dominion/Build Game Prefabs")]
         public static void Build()
         {
+            BuildInternal(true);
+        }
+
+        public static void BuildInternal(bool showDialog)
+        {
             EnsureFolder(PrefabRoot + "/Buildings");
             EnsureFolder(PrefabRoot + "/Units");
             EnsureFolder(PrefabRoot + "/Heroes");
@@ -45,9 +50,10 @@ namespace SimorghDominion.Editor
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            EditorUtility.DisplayDialog("Prefabs built",
-                "7 prefabs built under Assets/Prefabs/{Buildings,Units,Heroes,Resources,UI,Effects}.\nNot run in sandbox.",
-                "OK");
+            if (showDialog)
+                EditorUtility.DisplayDialog("Prefabs built",
+                    "7 prefabs built under Assets/Prefabs/{Buildings,Units,Heroes,Resources,UI,Effects}.",
+                    "OK");
         }
 
         // ---------------- Helpers ----------------
