@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using TMPro;
+using RTLTMPro;
 
 namespace SimorghDominion.Editor
 {
@@ -117,9 +118,12 @@ namespace SimorghDominion.Editor
             titleRt.pivot = new Vector2(1, 0.5f);
             titleRt.offsetMin = new Vector2(-400, -28);
             titleRt.offsetMax = new Vector2(-30, 28);
-            var titleText = title.AddComponent<TextMeshProUGUI>();
+            var titleText = title.AddComponent<RTLTextMeshPro>();
             var persianFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(PersianFontPath);
             if (persianFont != null) titleText.font = persianFont;
+            titleText.Farsi = true;
+            titleText.FixTags = true;
+            titleText.ForceFix = true;
             titleText.text = "فرمانروایان سیمرغ";
             titleText.fontSize = 40;
             titleText.color = new Color(0.95f, 0.88f, 0.65f);
@@ -134,8 +138,11 @@ namespace SimorghDominion.Editor
             balanceRt.pivot = new Vector2(0, 0.5f);
             balanceRt.offsetMin = new Vector2(30, -26);
             balanceRt.offsetMax = new Vector2(430, 26);
-            var balanceText = balance.AddComponent<TextMeshProUGUI>();
+            var balanceText = balance.AddComponent<RTLTextMeshPro>();
             if (persianFont != null) balanceText.font = persianFont;
+            balanceText.Farsi = true;
+            balanceText.FixTags = true;
+            balanceText.ForceFix = true;
             balanceText.text = "طلا ◉  چوب ◉";
             balanceText.fontSize = 22;
             balanceText.color = new Color(0.62f, 0.95f, 0.62f);
@@ -181,8 +188,11 @@ namespace SimorghDominion.Editor
                 var labelGo = Panel("Label");
                 labelGo.transform.SetParent(btn.transform, false);
                 FullStretch(labelGo.GetComponent<RectTransform>());
-                var labelText = labelGo.AddComponent<TextMeshProUGUI>();
+                var labelText = labelGo.AddComponent<RTLTextMeshPro>();
                 if (persianFont != null) labelText.font = persianFont;
+                labelText.Farsi = true;
+                labelText.FixTags = true;
+                labelText.ForceFix = true;
                 labelText.text = NavLabels[i];
                 labelText.fontSize = 18;
                 labelText.color = new Color(0.9f, 0.88f, 0.82f);
