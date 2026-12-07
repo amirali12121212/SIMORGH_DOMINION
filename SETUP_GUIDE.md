@@ -1,26 +1,40 @@
 # SETUP GUIDE — SIMORGH DOMINION
 
-This guide prepares the **offline gameplay build**. Cafe Bazaar in-app purchases are intentionally excluded from this phase. This repository has not yet been compiled or run in Unity; follow the Unity and device checks below before release.
+This guide prepares the **offline gameplay build**. Cafe Bazaar in-app purchases are intentionally excluded from this phase. The code and scene builders have not yet been compiled or run inside Unity; complete the Unity checks below before treating the project as an APK candidate.
 
 ## 1. Prerequisites
 
 - Unity **6000.0.28f1**.
 - Unity Hub modules: Android Build Support, Android SDK & NDK Tools, and OpenJDK.
 - An Android device for actual gameplay and performance testing.
-- Git and Python 3 for the repository's static validators.
+- Git and Python 3 for static validation.
 
 ## 2. Open the project
 
 1. Open the repository folder in Unity 6000.0.28f1.
-2. Let Package Manager resolve the checked-in `Packages/manifest.json`.
-3. Let Unity import the 27 PNG files. Unity creates the corresponding `.meta` files in the local working copy.
-4. If Unity asks to import TMP essentials, import the default TextMeshPro resources.
+2. Allow Unity Package Manager to resolve `Packages/manifest.json`.
+3. Wait for the 27 PNG files to import; Unity will create their `.meta` files locally.
+4. Import TextMeshPro Essential Resources if Unity prompts for them.
 
-The manifest currently pins TextMeshPro 2.0.1, uGUI 2.0.0 and Unity Test Framework 1.4.5. The Bazaar SDK is **not required** for the current phase.
+The checked-in manifest pins:
+- TextMeshPro 3.0.6
+- uGUI 2.0.0
+- Unity Test Framework 1.4.5
+- RTLTMPro 4.0.0 (Unity 6-compatible Persian/Arabic/Hebrew text shaping)
 
-## 3. Run static validation
+The Bazaar SDK is not required for this phase.
 
-Run these from the repository root:
+## 3. Create the Persian font asset
+
+The game scene builders look for:
+
+`Assets/Fonts/PersianFallback SDF.asset`
+
+Follow `Assets/Fonts/README.md` to obtain a licensed Vazirmatn font, create the TextMeshPro SDF asset and save it at the exact path above. This step requires the Unity Editor. Without the SDF asset, the default TMP font will be used and Persian glyph coverage may be incomplete.
+
+## 4. Run static validation
+
+Run these commands from the repository root:
 
 ```bash
 python3 tools/validate_project.py
@@ -30,56 +44,62 @@ python3 tools/validate_content.py
 python3 tools/check_manifest.py
 ```
 
-These checks validate project metadata, references, content JSON, catalogues and checksums. They do not replace Unity compilation or Unity Test Runner.
+These checks validate project metadata, editor wiring, content JSON, catalogues and checksums. They do not compile C#, generate Unity assets, execute tests or build an APK.
 
-## 4. Generate the Unity assets
+## 5. Generate scenes and prefabs
 
-Run the following menu commands **in this order** from Unity's top menu:
+Run the following menu commands **in this order** in Unity:
 
 1. **Simorgh Dominion ▸ Build Game Prefabs**  
-   Generates the seven reusable prefab types under `Assets/Prefabs/`.
+   Generates the seven shared prefab types under `Assets/Prefabs/`.
 2. **Simorgh Dominion ▸ Build Game Scene**  
-   Generates `Assets/Scenes/GameScene.unity`, the main portrait scene, the EventSystem and navigation. It imports the existing art PNGs as compressed Sprite assets and attaches `GameSceneRuntimeView`, which creates the working kingdom, army, heroes, campaign, missions, achievements, tutorial, settings and reward panels at runtime.
+   Generates `Assets/Scenes/GameScene.unity`, the main portrait scene, EventSystem, navigation, RTL text components, art references and the runtime UI adapter.
 3. **Simorgh Dominion ▸ Build Launcher Scenes**  
-   Generates `MainMenu.unity`, `ArmyScene.unity` and `MapScene.unity`. The start buttons load GameScene and select the intended screen.
+   Generates `MainMenu.unity`, `ArmyScene.unity` and `MapScene.unity`. The start buttons load GameScene and select their requested panel.
 4. **Simorgh Dominion ▸ Build Shop Scene (Purchases Deferred)**  
-   Generates a Persian shop notice page with a return button. It does not instantiate the Bazaar SDK, connect to billing or simulate a purchase.
+   Generates an offline Persian shop notice page with a return button. It does not instantiate the Bazaar SDK, connect to billing or simulate a purchase.
 5. **Simorgh Dominion ▸ Configure Android Build (IAP Deferred)**  
-   Registers the five scenes in build order, sets portrait orientation, Android min SDK 21, target SDK 34, ARM64 and IL2CPP.
+   Registers the five scenes in build order, sets portrait orientation, Android minimum API 26, target API 35, ARM64 and IL2CPP.
 
-If a builder reports a missing reference or Unity Console error, stop and resolve that error before continuing. These menu commands are source code; they have not been executed in this session.
+If a builder reports a missing reference or Unity Console error, stop and resolve it before continuing. These menu commands are committed source code; they have not been executed in this repository-editing session.
 
-## 5. Android Player Settings
+## 6. Android Player Settings
 
 1. Open **Edit ▸ Project Settings ▸ Player ▸ Android**.
-2. Set a unique **Application Identifier** for the app. Do not leave a sample identifier and do not copy another app's identifier.
+2. Set a unique Android **Application Identifier**. Do not leave a sample identifier.
 3. Confirm version name and version code.
-4. Confirm the Android platform is selected in **File ▸ Build Profiles** (or **Build Settings** in the installed Unity UI).
-5. Use a debug build first. Do not create a signed production release until device testing passes.
+4. Make Android the active build platform.
+5. Start with a debug build; do not make a signed production release until device testing passes.
 
 The configurator deliberately does not invent an application identifier, signing key or store credentials.
 
-## 6. Verify in Unity
+## 7. Verify in Unity
 
 1. Open `MainMenu.unity` and press Play.
 2. Confirm the start button opens GameScene and the correct initial screen appears.
-3. Build the first available buildings, train soldiers, recruit/upgrade heroes when affordable, complete a campaign battle, claim a mission and achievement, change settings, then restart the game.
-4. Confirm resources and completed progress persist after restart.
-5. Verify the shop shows the deferred-purchase notice and returns to the kingdom.
-6. Verify every Persian string, especially mixed Persian/Latin labels, renders correctly. Right alignment and direction markers are present, but full Persian glyph shaping still needs a dedicated RTL text component and visual verification.
-7. Run all non-IAP EditMode tests with **Window ▸ General ▸ Test Runner**. The current default test assembly contains 47 tests. The 39 billing/store tests are compiled only when `SIMORGH_BAZAAR_IAP` is explicitly defined; do not enable that symbol in this phase.
+3. Build/upgrade buildings, train soldiers after building the barracks, recruit heroes after building the hero shrine, complete a campaign battle, claim a mission and achievement, and change settings.
+4. Restart the game and confirm that resources, buildings, army, heroes and campaign progress persist.
+5. Confirm the shop displays the deferred-purchase notice and returns to the kingdom.
+6. Verify all Persian strings, mixed Persian/Latin strings, number rendering, touch targets, scrolling and portrait scaling.
+7. Run the default non-IAP EditMode suite with **Window ▸ General ▸ Test Runner**. There are **49 authored tests** across GameLogicTests (15), GameScreensTests (19) and ObjectiveTests (15). They have not yet been executed in this work. The separate 39 billing/store tests are compiled only if `SIMORGH_BAZAAR_IAP` is explicitly defined; do not enable that symbol in this phase.
 
-## 7. Build a debug APK
+## 8. Build and test a debug APK
 
-1. Select Android as the active build platform.
-2. Ensure `MainMenu.unity` is the first enabled scene in the build scene list.
-3. Choose **Build** and save a debug APK.
-4. Install it on a real device and test fresh install, save/restart, offline use, campaign progress, navigation, touch input, font rendering and performance.
+1. Confirm `MainMenu.unity` is the first enabled scene in the build scene list.
+2. Choose Android as the active target and build a debug APK.
+3. Install it on a real device and test fresh install, save/restart, offline use, campaign progression, navigation, fonts and performance.
 
-No APK has been generated by this repository-editing work. If Unity or Android build support is unavailable locally, APK generation remains blocked until a Unity-capable machine is used.
+No APK has been generated by this repository-editing work. If Unity or Android Build Support is unavailable locally, APK generation remains blocked until a Unity-capable machine is used.
 
-## 8. Deferred phase: Cafe Bazaar purchases
+## 9. Deferred phase: Cafe Bazaar purchases
 
-Do not configure RSA keys, register products, import Poolakey or enable the `SIMORGH_BAZAAR_IAP` scripting symbol during the current offline-game completion phase. The purchase implementation is retained behind that compile symbol so the offline game does not need the billing SDK.
+Do not configure RSA keys, register products, import Poolakey or enable the `SIMORGH_BAZAAR_IAP` scripting symbol during the current offline-game completion phase. The purchase implementation and its tests are retained behind that symbol so the offline game does not require the billing SDK.
 
-The later payment phase must use the official Cafe Bazaar integration and its test flow. Do not invent RSA keys, disable SDK security checks, or simulate successful real-money transactions.
+The later payment phase must use the official Cafe Bazaar integration and its test flow. Do not invent RSA keys, disable SDK security checks or simulate successful real-money transactions.
+
+## 10. Known content gaps
+
+- Only 27 PNG artwork files are currently committed.
+- Sengir and Mina still reference the Simorgh portrait.
+- Interface, environment and visual-effects art are not complete.
+- Audio preferences are saved, but there are no music/sound-effect assets or playback components yet.
