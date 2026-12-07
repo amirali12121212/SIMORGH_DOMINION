@@ -53,6 +53,7 @@ namespace SimorghDominion.Store
     {
         /// <summary>Persian notice shown while IAP is strictly deferred.</summary>
         public const string IapDeferredNotice = "خرید درون‌برنامه‌ای در به‌روزرسانی آینده فعال خواهد شد.";
+        private const bool IapEnabled = false;
 
         [SerializeField] private StoreController _controller;
         [SerializeField] private GameObject _cardPrefab;
@@ -112,7 +113,8 @@ namespace SimorghDominion.Store
             // Runs one sequential async flow so the UI never starts SKU/restore
             // work against an unconnected bridge. Offline is a healthy state —
             // the cards render immediately and stay usable.
-            _ = InitializeStoreAsync();
+            if (IapEnabled)
+                _ = InitializeStoreAsync();
         }
 
         private async System.Threading.Tasks.Task InitializeStoreAsync()
@@ -290,7 +292,7 @@ namespace SimorghDominion.Store
             var button = buyButtonGo != null ? buyButtonGo.GetComponent<Button>() : null;
             if (button != null)
             {
-                bool canBuy = product.Purchasable && product.AvailableInBazaar && !product.Owned;
+                bool canBuy = IapEnabled && product.Purchasable && product.AvailableInBazaar && !product.Owned;
                 button.interactable = canBuy;
 
                 var label = buyButtonGo.transform.Find(BuyLabelChild);
@@ -323,6 +325,11 @@ namespace SimorghDominion.Store
 
         private async void OnBuy(string productId)
         {
+            if (!IapEnabled)
+            {
+                Toast(IapDeferredNotice);
+                return;
+            }
             if (_controller == null) return;
 
             Toast("در حال خرید — منتظر تأیید Bazaar باشید…");
