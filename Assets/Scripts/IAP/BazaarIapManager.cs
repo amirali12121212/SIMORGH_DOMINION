@@ -13,8 +13,10 @@ namespace SimorghDominion.IAP
     /// Contains no purchase-granting logic — only SDK calls + safety gates.
     ///
     /// SECURITY: never bypass SecurityCheck. See BAZAAR_IAP_SETUP.md.
+    /// Implements <see cref="IBazaarBridge"/> so the purchase flow can be
+    /// unit-tested with an isolated test double.
     /// </summary>
-    public class BazaarIapManager : MonoBehaviour
+    public class BazaarIapManager : MonoBehaviour, IBazaarBridge
     {
         /// <summary>
         /// RSA PUBLIC key of the app, obtained from the Bazaar developer panel.
@@ -110,7 +112,7 @@ namespace SimorghDominion.IAP
         }
 
         /// <summary>
-        /// Fetches real SKU details for the given product ids (CSV string).
+        /// Fetches real SKU details for the given comma-separated product ids.
         /// </summary>
         public async Task<Result<List<SKUDetails>>> GetSkuDetailsAsync(string productIds)
         {
@@ -142,12 +144,11 @@ namespace SimorghDominion.IAP
 
             try
             {
-                var result = await _payment.Purchase(
+                return await _payment.Purchase(
                     productId,
                     SKUDetails.Type.inApp,
                     onStart: _ => OnPurchaseStarted?.Invoke(),
                     payload: PAYLOAD);
-                return result;
             }
             catch (Exception e)
             {

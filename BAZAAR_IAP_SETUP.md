@@ -70,9 +70,9 @@ Namespace: `Bazaar.Poolakey` (C#), methods return `async Task<Result<T>>` **or**
 |---|---|---|
 | `Connect(Action<Result<bool>> onComplete = null)` | Connect to Bazaar billing | `Result<bool>` |
 | `Disconnect()` | Disconnect on app quit | `void` |
-| `GetSkuDetails(string ids, SKUDetails.Type type = all, …)` | Fetch 1..N products (comma-separated) | `Result<List<SKUDetails>>` |
+| `GetSkuDetails(string ids, SKUDetails.Type type = all, …)` **or** `GetSkuDetails(IEnumerable<string> ids, …)` | Fetch 1..N products (comma-separated) | `Result<List<SKUDetails>>` |
 | `GetPurchases(SKUDetails.Type type = all, …)` | Fetch player's purchases/subscriptions | `Result<List<PurchaseInfo>>` |
-| `Purchase(string productId, SKUDetails.Type type = inApp, Action onStart = null, Action<Result<PurchaseInfo>> onComplete = null, string payload = "", string dynamicPriceToken = null)` | Initiate purchase | `Result<PurchaseInfo>` |
+| `Purchase(string productId, SKUDetails.Type type = inApp, Action<Result<PurchaseInfo>> onStart = null, Action<Result<PurchaseInfo>> onComplete = null, string payload = "", string dynamicPriceToken = null)` | Initiate purchase | `Result<PurchaseInfo>` |
 | `Consume(string purchaseToken, Action<Result<bool>> onComplete = null)` | Consume a consumable purchase | `Result<bool>` |
 
 - `Result<T>`: `status: Status`, `message: string`, `stackTrace: string`, `data: T`.
@@ -123,3 +123,77 @@ In Unity, run these menu items (Editor):
 ## 10. What's not documented here
 
 - Android `strings.xml` or `AndroidManifest.xml` — the SDK injects the bridge class automatically via EDM; the sample needs no manual manifest edits beyond package id and `minSdkVersion 21`.
+
+## 12. SDK verification record (2.1.1)
+
+The signatures in §5 were verified directly against the official 2.1.1 source
+(`poolakeyunitysdk-unity/Assets/Bazaar/Poolakey/Scripts/Payment.cs`,
+`PaymentConfiguration.cs`, `SecurityCheck.cs`, `Data/Result.cs`,
+`Data/SKUDetails.cs`, `Data/PurchaseInfo.cs`, `Callbacks/PaymentCallbackProxy.cs`
+— all fetched via the official GitHub repository and release tag), not from
+documentation. Notably verified:
+
+- `Connect` on non-Android resolves with `Result.GetDefault()` (Failure —
+  "Bazaar plugins only support Android platform!"), without calling the bridge.
+- `Purchase` is `Purchase(string productId, SKUDetails.Type type = inApp, Action<Result<PurchaseInfo>> onStart = null, Action<Result<PurchaseInfo>> onComplete = null, string payload = "", string dynamicPriceToken = null)`.
+- `SKUDetails` defaults `isAvailable = true` and is the ONLY source of truth
+  for availability — the game never invents it.
+- `PurchaseInfo` has `purchaseState` (`Purchased = 0`, `Refunded = 1`,
+  `Consumed = 2`) — all grants require `Purchased`.
+- `Consume(string token)` never accepts a product id — only the token.
+- `Result<T>` exposes `status`, `message`, `stackTrace`, `data`.
+- `SecurityCheck.Enable(key)` + `PaymentConfiguration(securityCheck)` +
+  `new Payment(config)` is the exact official construction pattern.
+- `SecurityCheck.Disable()` exists only for Bazaar's REST API — never used.
+
+## 13. Crash-safety + restore (this project)
+
+- Both `save_local.json` and `purchase_journal.json` are written atomically
+  (temp file + replace) so a crash mid-write cannot half-write the file.
+- Crystal grants are guarded by `LastGrantedOrderId` written **atomically in
+  the same save write as the balance** — this closes the classic crash window
+  (grant persisted, journal mark not yet persisted).
+- The journal records `{ orderId, purchaseToken, productId, state, granted,
+  grantedAtUtc, consumedAtUtc }` — no financial or personal data.
+- On every store-screen launch (and after any purchase),
+  `RestorePurchasesAsync()` connects → `GetPurchases()` → re-grants anything
+  granted-but-not-consumed (guarded) and re-consumes outstanding tokens.
+- Permanent ownership is restored from `GetPurchases()` and merged.
+
+**Known failure window (documented, not hidden):** a crash *after* the
+crystal-balance save is replaced but *before* the journal is written leaves
+the journal claiming `GrantedToSave=false` for a grant that did persist. The
+order-id guard in the save protects this exact case. A crash at any other
+moment (e.g. mid-journal-write) leaves the journal entry absent — in which
+case the purchase is re-granted on restore (crystals granted but the token is
+also consumed — the net effect is correct: one grant, one consume).
+
+**What cannot be recovered locally:** consumable crystals after local save
+deletion. The SDK reports consumed purchases as `Consumed`; there is no
+server-side crystal balance endpoint. The app is offline-first by design and
+does not pretend otherwise. Permanent ownership is restorable via
+`GetPurchases()`.
+
+## 14. Manual Bazaar setup checklist (developer)
+
+- [ ] Create the app in the Bazaar developer panel.
+- [ ] Fetch the **RSA public key** from the app panel; paste it into
+      `Assets/Scripts/IAP/BazaarIapManager.cs` (`RSA_PUBLIC_KEY`).
+- [ ] Import the official Unity package:
+      `PoolakeyEssentialsWithExternalDependencyManagerUnity6_unitypackage`
+      (see §2) — NOT the demo package.
+- [ ] Install Google External Dependency Manager + Text Mesh Pro + RTLTMPro.
+- [ ] Resolve Android deps (`Window → External Dependency Manager → Resolve`)
+      — do not skip for a production build.
+- [ ] Verify the real key, not the placeholder (app refuses purchases while
+      the placeholder is present — by design).
+- [ ] Register the 15 crystal packs as **consumable** products in the console
+      (see STORE_CATALOGUE.md §3); keep future-category products draft.
+- [ ] Do NOT invent prices / currencies — confirm them in the console.
+- [ ] After registration: run
+      `Simorgh Dominion ▸ Register Crystal Packs` (Deployment flow),
+      confirm `That product is confirmed` in the Bazaar console first.
+- [ ] Run the store scene and confirm: real prices, buy buttons,
+      availability badges, and the toast messages work end to end.
+- [ ] Test a cancellation and a failure in the Bazaar test flow — nothing
+      should be granted in either path.

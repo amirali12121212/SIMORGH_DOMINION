@@ -39,7 +39,20 @@ namespace SimorghDominion.IAP
     {
         [SerializeField] private BazaarIapManager _iapManager;
 
+        /// <summary>Test-only override — null in production. All SDK calls route through <see cref="Bridge"/>.</summary>
+        internal IBazaarBridge _bridgeOverride;
+
+        /// <summary>Test seam — injects a test-only double. Never used in production.</summary>
+        internal void SetBridgeForTest(IBazaarBridge bridge) => _bridgeOverride = bridge;
+
+        /// <summary>The SDK surface this executor drives.</summary>
+        public IBazaarBridge Bridge => (_bridgeOverride ?? _iapManager) as IBazaarBridge;
+
         private bool _pendingPurchase;   // prevents duplicate concurrent purchases
+        private Task _pendingConsume;    // fire-and-forget consume, awaitable in tests
+
+        /// <summary>Test-only seam — await the pending consume (production fire-and-forget).</summary>
+        internal Task WaitForPendingConsumeAsync() => _pendingConsume ?? Task.CompletedTask;
 
         /// <summary>Fires on phase changes for the UI loading state.</summary>
         public event Action<PurchasePhase> OnPhaseChanged;
@@ -49,8 +62,8 @@ namespace SimorghDominion.IAP
             SaveSystem.Load();
         }
 
-        /// <summary>Returns the purchase manager the executor uses.</summary>
-        public BazaarIapManager Manager => _iapManager;
+        /// <summary>Returns the SDK surface the executor uses (production: the BazaarIapManager).</summary>
+        public IBazaarBridge Manager => Bridge;
 
         /// <summary>True while a purchase flow is in flight.</summary>
         public bool IsPending => _pendingPurchase;
@@ -103,7 +116,8 @@ namespace SimorghDominion.IAP
                     return outcome;
                 }
 
-                if (_iapManager == null || !_iapManager.IsConfigured)
+                var bridge = Bridge;
+                if (bridge == null || !bridge.IsConfigured)
                 {
                     onStatus?.Invoke("Purchases are not configured.");
                     outcome = PurchaseOutcome.IapNotReady;
@@ -112,7 +126,7 @@ namespace SimorghDominion.IAP
                 }
 
                 onStatus?.Invoke("Connecting to Bazaar...");
-                var connectResult = await _iapManager.ConnectAsync();
+                var connectResult = await bridge.ConnectAsync();
                 if (connectResult.status != Status.Success)
                 {
                     onStatus?.Invoke("Bazaar connection failed.");
@@ -125,16 +139,16 @@ namespace SimorghDominion.IAP
                 onStatus?.Invoke("Waiting for your confirmation...");
 
                 // Register callback for UI loading state.
-                _iapManager.OnPurchaseStarted += HandlePurchaseStarted;
+                bridge.OnPurchaseStarted += HandlePurchaseStarted;
 
                 Result<PurchaseInfo> result;
                 try
                 {
-                    result = await _iapManager.PurchaseAsync(productId);
+                    result = await bridge.PurchaseAsync(productId);
                 }
                 finally
                 {
-                    _iapManager.OnPurchaseStarted -= HandlePurchaseStarted;
+                    bridge.OnPurchaseStarted -= HandlePurchaseStarted;
                 }
 
                 SetPhase(PurchasePhase.Done);
@@ -219,38 +233,50 @@ namespace SimorghDominion.IAP
         private PurchaseOutcome GrantAndConsume(PurchaseInfo data, ProductDefinition definition, Action<string> onStatus)
         {
             // --- Journal (idempotent) ----------------------------------------
+            // Record FIRST so a crash between grant and mark is self-healing on
+            // next startup: the entry exists with GrantedToSave=false, and the
+            // restore pass re-grants exactly once.
             var journal = PurchaseJournal.Load();
             var journalEntry = PurchaseJournal.Record(journal, data.orderId, data.purchaseToken, data.productId);
 
             bool alreadyGranted = journalEntry.GrantedToSave;
 
             // --- Grant ------------------------------------------------------
+            // Crystal grants go through the order-id-guarded path so a crash
+            // between the save write and the journal mark cannot double-grant.
             if (!alreadyGranted && definition.Type == ProductType.Consumable)
             {
-                SaveSystem.GrantCrystals(definition.CrystalAmount);
+                SaveSystem.GrantCrystalsIfNotGranted(definition.CrystalAmount, data.orderId);
+                journalEntry.GrantedCrystals = definition.CrystalAmount;
+                journalEntry.GrantedType = "Consumable";
                 PurchaseJournal.MarkGranted(journal, journalEntry);
             }
             else if (!alreadyGranted && definition.Type == ProductType.NonConsumable)
             {
                 SaveSystem.GrantPermanentOwnership(definition.Id);
+                journalEntry.GrantedType = "NonConsumable";
                 PurchaseJournal.MarkGranted(journal, journalEntry);
             }
             // If already granted (duplicate callback): do NOT grant again.
 
-            onStatus?.Invoke(alreadyGranted
-                ? "Already granted — nothing new."
-                : $"Added {definition.CrystalAmount:N0} crystals.");
+            if (alreadyGranted)
+                onStatus?.Invoke("Already granted — nothing new.");
+            else if (definition.Type == ProductType.Consumable)
+                onStatus?.Invoke($"Added {definition.CrystalAmount:N0} crystals.");
+            else
+                onStatus?.Invoke("Permanent ownership granted.");
 
             // --- Consume (consumables only) ----------------------------------
             // Consumables must be consumed so Bazaar never double-grants on
-            // restore. Permanent products are never consumed.
-            if (definition.Type == ProductType.Consumable && journalEntry.GrantedToSave)
+            // restore. Permanent products are never consumed. An already
+            // consumed token is never re-consumed.
+            if (definition.Type == ProductType.Consumable &&
+                journalEntry.State != "Consumed" &&
+                !string.IsNullOrEmpty(journalEntry.PurchaseToken))
             {
-                if (!string.IsNullOrEmpty(journalEntry.PurchaseToken))
-                {
-                    // Fire-and-forget consume; we do not hold up the UI.
-                    _ = ConsumeAfterGrantAsync(journalEntry.PurchaseToken);
-                }
+                // Fire-and-forget consume; we do not hold up the UI. The journal
+                // keeps the token for a safe retry on next app start.
+                _pendingConsume = ConsumeAfterGrantAsync(journalEntry.PurchaseToken);
             }
 
             return PurchaseOutcome.Success;
@@ -260,7 +286,9 @@ namespace SimorghDominion.IAP
         {
             try
             {
-                var result = await _iapManager.ConsumeAsync(purchaseToken);
+                var bridge = Bridge;
+                if (bridge == null) return;
+                var result = await bridge.ConsumeAsync(purchaseToken);
                 if (result.status == Status.Success)
                 {
                     var journal = PurchaseJournal.Load();
@@ -291,13 +319,25 @@ namespace SimorghDominion.IAP
         /// </summary>
         public async Task RestorePurchasesAsync()
         {
-            if (_iapManager == null || !_iapManager.IsConfigured)
+            var bridge = Bridge;
+            if (bridge == null || !bridge.IsConfigured)
             {
                 Debug.Log("[IAP] Restore skipped — IAP not configured.");
                 return;
             }
 
-            var result = await _iapManager.GetPurchasesAsync();
+            // Always connect before roster/purchase queries (official flow).
+            try
+            {
+                await bridge.ConnectAsync();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[IAP] Restore connect failed: {e.Message}");
+                return;
+            }
+
+            var result = await bridge.GetPurchasesAsync();
             if (result.status != Status.Success || result.data == null)
             {
                 Debug.Log($"[IAP] Restore failed: {result.status} {result.message}");
@@ -327,7 +367,9 @@ namespace SimorghDominion.IAP
                 var entry = PurchaseJournal.Record(journal, purchase.orderId, purchase.purchaseToken, purchase.productId);
                 if (!entry.GrantedToSave)
                 {
-                    SaveSystem.GrantCrystals(definition.CrystalAmount);
+                    SaveSystem.GrantCrystalsIfNotGranted(definition.CrystalAmount, purchase.orderId);
+                    entry.GrantedCrystals = definition.CrystalAmount;
+                    entry.GrantedType = "Consumable";
                     PurchaseJournal.MarkGranted(journal, entry);
                 }
                 if (!string.IsNullOrEmpty(entry.PurchaseToken) && entry.State != "Consumed")

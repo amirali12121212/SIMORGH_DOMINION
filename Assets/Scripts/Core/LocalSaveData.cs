@@ -21,6 +21,12 @@ namespace SimorghDominion.Core
         /// The game never auto-marks a product registered.
         /// </summary>
         public List<string> RegisteredProducts = new List<string>();
+        /// <summary>
+        /// Order id of the most recently granted crystal grant. Written atomically
+        /// with the crystal balance, so a crash between the two storage writes
+        /// cannot double-grant the same order at next restore.
+        /// </summary>
+        public string LastGrantedOrderId = "";
     }
 
     /// <summary>
@@ -78,7 +84,20 @@ namespace SimorghDominion.Core
             try
             {
                 var json = JsonUtility.ToJson(Data, prettyPrint: true);
-                File.WriteAllText(FilePath, json);
+                // Atomic write: temp file + replace — a crash mid-write cannot
+                // leave a half-written save.
+                var tmp = FilePath + ".tmp";
+                File.WriteAllText(tmp, json);
+                try
+                {
+                    File.Replace(tmp, FilePath, null);
+                }
+                catch (Exception)
+                {
+                    // Platform without File.Replace — fall back to copy+delete.
+                    File.Copy(tmp, FilePath, true);
+                    File.Delete(tmp);
+                }
             }
             catch (Exception e)
             {
@@ -86,12 +105,29 @@ namespace SimorghDominion.Core
             }
         }
 
-        /// <summary>Adds crystals to the local balance. AABB-safe: no double-grants.</summary>
+        /// <summary>Adds crystals to the local balance (unguarded — test/dev use).</summary>
         public static void GrantCrystals(long amount)
         {
             if (amount <= 0) return;
             Data.Crystals += amount;
             Save();
+        }
+
+        /// <summary>
+        /// Adds crystals ONCE per order id. The order-id guard lives in the same
+        /// atomic save write as the balance, closing the crash window between
+        /// grant and journal-mark that would otherwise double-grant on restore.
+        /// Returns true only when this call performed the grant.
+        /// </summary>
+        public static bool GrantCrystalsIfNotGranted(long amount, string orderId)
+        {
+            if (amount <= 0) return false;
+            if (!string.IsNullOrEmpty(orderId) && Data.LastGrantedOrderId == orderId)
+                return false;
+            Data.Crystals += amount;
+            Data.LastGrantedOrderId = orderId ?? "";
+            Save();
+            return true;
         }
 
         /// <summary>

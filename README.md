@@ -18,6 +18,7 @@ Cafe Bazaar (Poolakey) in-app purchase integration.
 | Cafe Bazaar IAP | `BAZAAR_IAP_SETUP.md` | `Assets/Scripts/IAP/` |
 | Store catalogue | `STORE_CATALOGUE.md` | `Assets/Scripts/Data/ProductCatalogue.cs` |
 | Purchase flow | `PURCHASE_FLOW.md` | `Assets/Scripts/IAP/PurchaseExecutor.cs` |
+| Purchase seam (test-isolated) | `BAZAAR_IAP_SETUP.md` §12 | `Assets/Scripts/IAP/IBazaarBridge.cs` |
 | Testing & honest status | `TEST_REPORT.md` | — |
 | Game content & balance | `docs/GAME_DESIGN.md` | `Assets/Resources/Game/Content/*.json` |
 | Game loop & bootstrap | `docs/GAME_LOOP.md` | `Assets/Scripts/Game/GameManager.cs` |
@@ -56,6 +57,9 @@ Tools: tools/ (consistency + content validators — run without Unity)
 5. Register the crystal products in the Bazaar developer console
    (`STORE_CATALOGUE.md`), then run
    `Simorgh Dominion ▸ Register Crystal Packs` to mark them registered.
+   The store restores permanent ownership + outstanding consumables on every
+   launch (`RestorePurchasesAsync`) — purchase tokens are never re-granted or
+   re-consumed after a successful purchase.
 6. Wire screen views (UGUI bindings) in-engine — see `docs/UI_MODULES.md`.
 7. Build **Android APK** from `File → Build Settings`.
 8. Run the validators (no Unity needed): `python3 tools/check_catalogue.py`,

@@ -79,6 +79,12 @@ paste it into a spreadsheet or into Bazaar's product import tool.
 - [ ] Price in a currency consistent with Bazaar (the console's currency).
 - [ ] After registration, confirm each product's **state** (active / disabled / draft)
       before shipping.
+- [ ] Run `Simorgh Dominion ▸ Register Crystal Packs` — **only** after the
+      products are confirmed (console + SDK `isAvailable == true`). This marks
+      the products registered in the local save and, per the catalogue
+      semantics, moves each from "draft/placeholder" to purchasable. See §2
+      of this file for the unchanged draft rules — future categories stay
+      unavailable until the same flow confirms them.
 
 ## 4. What the game does NOT do
 

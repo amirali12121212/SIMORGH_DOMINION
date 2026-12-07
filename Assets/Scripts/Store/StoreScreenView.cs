@@ -37,8 +37,9 @@ namespace SimorghDominion.Store
         public static string Price(string price)
         {
             if (string.IsNullOrEmpty(price)) return price;
-            // Keep currency symbols from the SDK price string; only digits get converted.
-            return Digits(price).Replace("US", "").Trim();
+            // Convert only the digits to Persian numerals — everything else
+            // (currency symbol, separators) is displayed exactly as the SDK returned it.
+            return Digits(price);
         }
     }
 
@@ -102,6 +103,10 @@ namespace SimorghDominion.Store
             Toast("خوش آمدید — اینجا مرکز خرید شماست");
             RefreshBalance();
             _ = _controller.RefreshPricesAsync();
+
+            // Restore permanent ownership and retry any outstanding consumables.
+            // Fire-and-forget — restore is best-effort and never blocks the UI.
+            _ = _controller.RestorePurchasesAsync();
         }
 
         // ---- Tabs -----------------------------------------------------------

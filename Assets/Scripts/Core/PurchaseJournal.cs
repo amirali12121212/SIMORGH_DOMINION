@@ -20,6 +20,10 @@ namespace SimorghDominion.Core
         public bool GrantedToSave;
         public string GrantedAtUtc;
         public string ConsumedAtUtc;
+        /// <summary>Crystal amount granted for this entry (0 for non-crystal products).</summary>
+        public long GrantedCrystals;
+        /// <summary>Product type at grant time: "Consumable" | "NonConsumable".</summary>
+        public string GrantedType = "";
     }
 
     /// <summary>
@@ -63,7 +67,20 @@ namespace SimorghDominion.Core
         {
             try
             {
-                File.WriteAllText(FilePath, JsonUtility.ToJson(journal, prettyPrint: true));
+                var json = JsonUtility.ToJson(journal, prettyPrint: true);
+                // Atomic write: temp file + replace — a crash mid-write cannot
+                // leave a half-written journal.
+                var tmp = FilePath + ".tmp";
+                File.WriteAllText(tmp, json);
+                try
+                {
+                    File.Replace(tmp, FilePath, null);
+                }
+                catch (Exception)
+                {
+                    File.Copy(tmp, FilePath, true);
+                    File.Delete(tmp);
+                }
             }
             catch (Exception e)
             {

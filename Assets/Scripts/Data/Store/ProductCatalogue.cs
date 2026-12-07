@@ -37,11 +37,16 @@ namespace SimorghDominion.Data
         public string Contents;
         /// <summary>Crystal quantity granted on success (crystal packs only).</summary>
         public long CrystalAmount;
+        /// <summary>Base flag — set at catalogue construction (future-category drafts).</summary>
+        private bool _isDraftBase;
+
         /// <summary>
-        /// True if this product is a draft (future category) — must NOT be
-        /// displayed as purchasable. Registered crystal packs: false.
+        /// True while the product is a catalogue placeholder. A placeholder
+        /// becomes a real product once it is explicitly registered in the
+        /// Bazaar console (the deployment flow, or a test seam) — only then
+        /// may it be displayed as purchasable.
         /// </summary>
-        public bool IsDraft;
+        public bool IsDraft => _isDraftBase && !IsRegistered;
         /// <summary>
         /// True only after the product is confirmed registered in the
         /// Bazaar console. Never hand-flip this to true — the SDK is the
@@ -50,6 +55,9 @@ namespace SimorghDominion.Data
         public bool IsRegistered => ProductCatalogue.IsRegistered(Id);
 
         public bool IsPurchasable => !IsDraft && IsRegistered;
+
+        /// <summary>Catalogue-internal: marks this product as a placeholder.</summary>
+        public void SetDraftFlag(bool isDraft) => _isDraftBase = isDraft;
     }
 
     /// <summary>
@@ -156,28 +164,30 @@ namespace SimorghDominion.Data
 
         private static void Add(List<ProductDefinition> list, string id, long crystals)
         {
-            list.Add(new ProductDefinition
+            var def = new ProductDefinition
             {
                 Id = id,
                 Category = ProductCategory.CrystalPacks,
                 Type = ProductType.Consumable,
                 Contents = $"{crystals:N0} crystals",
-                CrystalAmount = crystals,
-                IsDraft = false
-            });
+                CrystalAmount = crystals
+            };
+            def.SetDraftFlag(false);
+            list.Add(def);
         }
 
         private static ProductDefinition Draft(string id, ProductCategory category, ProductType type, string contents)
         {
-            return new ProductDefinition
+            var def = new ProductDefinition
             {
                 Id = id,
                 Category = category,
                 Type = type,
                 Contents = contents,
-                CrystalAmount = 0,
-                IsDraft = true
+                CrystalAmount = 0
             };
+            def.SetDraftFlag(true);
+            return def;
         }
 
         /// <summary>All proposed products (Crystal packs + drafts).</summary>

@@ -41,6 +41,10 @@ that is marked ⚠️ is *not yet verified*.
 | Prefabs built by GamePrefabFactory | ⚠️ **NOT RUN** | Needs Unity Editor; **not built yet** |
 | Scenes/prefabs materialized (MainMenu/GameScene/ShopScene/ArmyScene/MapScene + 7 prefab classes) | ❌ **NOT BUILT** | No scene/prefab files exist in the repo yet — all builders are code only |
 | Shop Scene + prefabs built in-engine | ⚠️ **NOT RUN** — the builder exists, but it has NOT been executed | No Unity editor in this sandbox |
+| IAP hardening pass (IBazaarBridge seam, crash-safe atomic writes, order-id guard, restore wiring, no-double-consume) | ⚠️ **NOT RUN** | Static review only; no Unity; no SDK compile |
+| PurchaseFlowTests / StoreSystemTests | ⚠️ **NOT RUN** | No Unity Test Runner; tests require the SDK to be imported to compile |
+| Crash-safety / atomic save-journal writes | static review only | No Unity Test Runner available |
+| RestorePurchasesAsync wiring (store-screen startup) | ⚠️ **NOT RUN** | No Unity Test Runner available |
 | Poolakey SDK import & bridge | ⚠️ Not imported/connected | No Unity/Android toolchain |
 | `BazaarIapManager` run-time | ⚠️ Not executed | Requires Android + real app + real key |
 | Store UI | ⚠️ Not built/rendered in-engine | Scene builder + view code only |
@@ -75,6 +79,28 @@ testing account (never a real wallet).
 - [ ] Persistence after app restart — crystal balance preserved.
 - [ ] Confirm: no card/CVV/PIN/OTP/bank password requests anywhere; the only
       payment UI is Bazaar's official one.
+
+## 4a. IAP status after the hardening pass
+
+**What is built (code, not executed):**
+- The official SDK 2.1.1 surface is wrapped by `BazaarIapManager`
+  (implements the internal `IBazaarBridge` seam for isolated unit tests).
+- The purchase flow routes every SDK call through that seam.
+- Atomic writes for save + journal (temp file + replace).
+- `GrantCrystalsIfNotGranted` with `LastGrantedOrderId` — the save-level
+  crash-window guard for crystal grants.
+- No double-consume: the consume branch skips already-consumed entries.
+- Restore wired into store-screen startup; permanent ownership merged
+  idempotently; outstanding consumables re-consumed on restore.
+- Idempotency kept (journal per orderId, single grant, PermanentOwnership
+  idempotent, `RegisterProducts`/`ClearRegistered` idempotent).
+
+**What is NOT done (the honest list):**
+- The SDK is not imported in this repo. Nothing compiles; the game must never
+  be shipped until the SDK package is installed and the purchase flow is
+  exercised on-device (see §3).
+- `PurchaseFlowTests.cs` / `StoreSystemTests.cs` are authored but have never
+  run — they require Unity + the SDK.
 
 ## 4. Known limitations (by design)
 

@@ -141,9 +141,17 @@ namespace SimorghDominion.Store
                 return;
             }
 
+            // Only request SKU details for genuine, purchasable crystal packs.
+            // Draft/future-category products are not registered in Bazaar and
+            // must never be sent to the SDK as purchase targets.
             var ids = _currentProducts
                 .Select(p => p.ProductId)
-                .Where(id => !string.IsNullOrEmpty(id))
+                .Where(id =>
+                {
+                    if (string.IsNullOrEmpty(id)) return false;
+                    var def = ProductCatalogue.GetById(id);
+                    return def != null && def.Category == ProductCategory.CrystalPacks;
+                })
                 .ToArray();
 
             if (ids.Length == 0) return;
@@ -174,6 +182,17 @@ namespace SimorghDominion.Store
             if (def.Category == ProductCategory.ResourcePacks)
                 return Persian.Digits(def.Contents);
             return Persian.Digits(def.Contents);
+        }
+
+        /// <summary>Restores permanent ownership and retries outstanding consumables.</summary>
+        public async Task RestorePurchasesAsync()
+        {
+            if (_executor == null)
+            {
+                Debug.LogWarning("[Store] No executor — restore skipped.");
+                return;
+            }
+            await _executor.RestorePurchasesAsync();
         }
 
         // ---- Purchase ----------------------------------------------------
