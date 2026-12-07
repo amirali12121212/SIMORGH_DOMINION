@@ -431,7 +431,7 @@ namespace SimorghDominion.Editor
 
             var viewport = Panel("Viewport");
             FullStretch(viewport.GetComponent<RectTransform>());
-            viewport.AddComponent<Mask2D>();
+            viewport.AddComponent<RectMask2D>();
 
             var content = Panel("Content");
             var contentRt = content.GetComponent<RectTransform>();
