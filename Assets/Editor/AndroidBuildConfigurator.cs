@@ -53,7 +53,7 @@ namespace SimorghDominion.Editor
                 PlayerSettings.Android.bundleVersionCode = 1;
 
             var currentIdentifier = PlayerSettings.GetApplicationIdentifier(BuildTargetGroup.Android);
-            if (string.IsNullOrWhiteSpace(currentIdentifier) || currentIdentifier.StartsWith("com.example"))
+            if (string.IsNullOrWhiteSpace(currentIdentifier) || (currentIdentifier.StartsWith("com.example") || currentIdentifier.StartsWith("com.DefaultCompany")))
                 PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.amirali12121212.simorghdominion");
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
@@ -63,7 +63,7 @@ namespace SimorghDominion.Editor
             PlayerSettings.SetApiCompatibilityLevel(BuildTargetGroup.Android, ApiCompatibilityLevel.NET_Standard_2_1);
 
             var applicationId = PlayerSettings.GetApplicationIdentifier(BuildTargetGroup.Android);
-            if (string.IsNullOrWhiteSpace(applicationId) || applicationId.StartsWith("com.example"))
+            if (string.IsNullOrWhiteSpace(applicationId) || (applicationId.StartsWith("com.example") || applicationId.StartsWith("com.DefaultCompany")))
                 throw new System.InvalidOperationException("[Simorgh Dominion] Android Application Identifier is missing or still a sample value.");
 
             AssetDatabase.SaveAssets();
