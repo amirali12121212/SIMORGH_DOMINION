@@ -87,7 +87,8 @@ namespace SimorghDominion.Game.UI
         private void RenderScreen(GameScreen screen)
         {
             if (_screenRoot == null || _manager == null || _manager.Hub == null) return;
-            var panel = _screenRoot.Find("Screen_" + screen);
+            var panelName = screen == GameScreen.RewardWindow ? "Screen_Reward" : "Screen_" + screen;
+            var panel = _screenRoot.Find(panelName);
             if (panel == null) return;
 
             var content = EnsureContent(panel);
